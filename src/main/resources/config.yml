@@ -77,9 +77,9 @@
 #     subtitle: "<texte>"   # Sous-titre
 #     message: "<texte>"    # Message dans le chat
 #     actionbar: "<texte>"  # Message dans l'action bar
-#     sound: "<NOM_DU_SON>" # Nom du son Bukkit (ex: ENTITY_PLAYER_LEVELUP)
-#     soundVolume: <nombre> # Volume du son (ex: 1.0)
-#     soundPitch: <nombre>  # Tonalité du son (ex: 1.0)
+#     sound: "<NOM_DU_SON>" # Son joué au joueur seul avec le rappel (ex: BLOCK_NOTE_BLOCK_HARP) ; vide ou none : aucun son
+#     soundVolume: <nombre> # Volume du son (ex: 0.5)
+#     soundPitch: <nombre>  # Tonalité du son (ex: 1.2)
 #     placeholderId: "<id_court>" # (Optionnel) ID court pour le placeholder
 #     groupe: "<groupe>"    # (Optionnel) Groupe du rappel : le joueur peut couper en jeu tous les rappels d'un groupe
 #                           # (lettres minuscules, chiffres, - et _, 32 caractères au plus ; voir "preferences")
@@ -156,9 +156,9 @@ reminders:
     message: "&7&l« &a&lSH &8&l» &7Le &a&lVote &7est disponible, faites &f/vote &7pour voter."
     command: "msg %player% Le vote est disponible, faites /vote pour voter."
     actionbar: "&7&l« &a&lVote &adisponible &8&l»"
-    sound: BLOCK_NOTE_BLOCK_BELL
-    soundVolume: 1.0
-    soundPitch: 2.0
+    sound: BLOCK_NOTE_BLOCK_HARP
+    soundVolume: 0.5
+    soundPitch: 1.2
     repeat:
       enabled: true
       delay: 5 # en minutes
@@ -168,9 +168,9 @@ reminders:
       message: "&7&l« &a&lSH &8&l» &7Le &a&lVote &7est toujours disponible, faites &f/vote &7pour voter."
       command: ""
       actionbar: "&7&l« &eLe vote est toujours disponible ! &8&l»"
-      sound: BLOCK_NOTE_BLOCK_BELL
-      soundVolume: 1.0
-      soundPitch: 2.0
+      sound: BLOCK_NOTE_BLOCK_HARP
+      soundVolume: 0.5
+      soundPitch: 1.2
 
   "Kit Quotidien":
     placeholderId: kitquotidien
@@ -179,9 +179,9 @@ reminders:
     subtitle: ""
     message: "&7&l« &a&lSH &8&l» &7Votre &fKit &9&lQuotidien &7est de nouveau disponible !"
     actionbar: "&7&l« &9&k!!!&r &8&l» &7Votre &fKit &9&lQuotidien &7est disponible ! &7&l« &9&k!!!&r &8&l»"
-    sound: BLOCK_NOTE_BLOCK_BELL
-    soundVolume: 1.0
-    soundPitch: 2.0
+    sound: BLOCK_NOTE_BLOCK_HARP
+    soundVolume: 0.5
+    soundPitch: 1.2
     repeat:
       enabled: false
       delay: 5
@@ -191,6 +191,6 @@ reminders:
       message: ""
       command: ""
       actionbar: "&7&l« &9&k!!!&r &8&l» &7Votre &fKit &9&lQuotidien &7est disponible ! &7&l« &9&k!!!&r &8&l»"
-      sound: BLOCK_NOTE_BLOCK_BELL
-      soundVolume: 1.0
-      soundPitch: 2.0
+      sound: BLOCK_NOTE_BLOCK_HARP
+      soundVolume: 0.5
+      soundPitch: 1.2

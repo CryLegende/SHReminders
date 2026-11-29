@@ -427,7 +427,7 @@ public class SHReminders extends JavaPlugin {
             if (!actionbar.isEmpty()) {
                 player.sendActionBar(ChatColor.translateAlternateColorCodes('&', actionbar));
             }
-            if (!soundString.isEmpty()) {
+            if (!isNone(soundString)) {
                 Sound sound = sound(soundString);
                 if (sound != null) {
                     player.playSound(player.getLocation(), sound, volume, pitch);
@@ -469,7 +469,7 @@ public class SHReminders extends JavaPlugin {
             if (!repActionbar.isEmpty()) {
                 player.sendActionBar(ChatColor.translateAlternateColorCodes('&', repActionbar));
             }
-            if (!repSoundString.isEmpty()) {
+            if (!isNone(repSoundString)) {
                 Sound repSound = sound(repSoundString);
                 if (repSound != null) {
                     player.playSound(player.getLocation(), repSound, repVolume, repPitch);
@@ -478,6 +478,11 @@ public class SHReminders extends JavaPlugin {
                 }
             }
         });
+    }
+
+    /** Son vide ou none : le rappel part sans son. */
+    static boolean isNone(String raw) {
+        return raw == null || raw.isBlank() || raw.trim().equalsIgnoreCase("none");
     }
 
     /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup). */
