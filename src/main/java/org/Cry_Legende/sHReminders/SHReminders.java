@@ -13,13 +13,12 @@ import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.NamespacedKey;
 import org.bukkit.OfflinePlayer;
-import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -44,6 +43,8 @@ public class SHReminders extends JavaPlugin {
     private final java.util.concurrent.CountDownLatch remindersReady = new java.util.concurrent.CountDownLatch(1);
     // Mode réseau (SHNetwork présent) : null en mode local
     private NetworkReminders network;
+    // config.yml tel que lu au démarrage ou au dernier reload réussi (options nouvelles du jar ajoutées au fichier)
+    private volatile FileConfiguration config;
     // Textes de messages.yml ; le fichier est lu dans tous les modes
     private volatile YamlConfiguration messages;
     // Section reseau au démarrage : elle n'est lue qu'à ce moment, un reload qui la change le signale
@@ -55,7 +56,13 @@ public class SHReminders extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
+        // Un fichier illisible n'empêche pas le démarrage : les valeurs du jar servent jusqu'au prochain reload
+        try {
+            config = ConfigFiles.read(this, "config.yml", "reminders");
+        } catch (ConfigFiles.ReadError e) {
+            getLogger().severe(e.file() + " illisible, valeurs du jar utilisées : " + e.detail());
+            config = ConfigFiles.bundled(this, "config.yml");
+        }
         cacheConfiguredReminderIds();
         loadMessages();
         networkSettings = networkSettingsNow();
@@ -233,16 +240,17 @@ public class SHReminders extends JavaPlugin {
      * l'ancienne configuration reste active. reminders.yml et la base ne sont pas touchés.
      */
     void reloadFiles(CommandSender sender) {
+        YamlConfiguration loadedConfig;
         YamlConfiguration loadedMessages;
         try {
-            ConfigFiles.read(this, "config.yml");
+            loadedConfig = ConfigFiles.read(this, "config.yml", "reminders");
             loadedMessages = ConfigFiles.read(this, "messages.yml");
         } catch (ConfigFiles.ReadError e) {
             getLogger().severe("Reload annulé, " + e.file() + " illisible : " + e.detail());
             sender.sendMessage(message("reload_error", "%file%", e.file(), "%error%", e.detail()));
             return;
         }
-        reloadConfig();
+        config = loadedConfig;
         cacheConfiguredReminderIds();
         messages = loadedMessages;
         sender.sendMessage(message("reloaded", "%count%", String.valueOf(configuredReminderIds.size())));
@@ -261,6 +269,13 @@ public class SHReminders extends JavaPlugin {
         if (!preferenceSettings.equals(sectionNow("preferences"))) {
             sender.sendMessage(message("reload_restart_preferences"));
         }
+    }
+
+    /** config.yml tel que lu au démarrage ou au dernier /shreminders reload réussi. */
+    @Override
+    public FileConfiguration getConfig() {
+        FileConfiguration loaded = config;
+        return loaded != null ? loaded : super.getConfig();
     }
 
     // Valeurs de la section reseau, lues au démarrage seulement
@@ -418,7 +433,9 @@ public class SHReminders extends JavaPlugin {
                 player.sendTitle(
                     ChatColor.translateAlternateColorCodes('&', title),
                     ChatColor.translateAlternateColorCodes('&', subtitle),
-                    10, 70, 20
+                    getConfig().getInt("titre.fondu-entree-ticks"),
+                    getConfig().getInt("titre.duree-ticks"),
+                    getConfig().getInt("titre.fondu-sortie-ticks")
                 );
             }
             if (!message.isEmpty()) {
@@ -460,7 +477,9 @@ public class SHReminders extends JavaPlugin {
                 player.sendTitle(
                     ChatColor.translateAlternateColorCodes('&', repTitle),
                     ChatColor.translateAlternateColorCodes('&', repSubtitle),
-                    10, 70, 20
+                    getConfig().getInt("titre.fondu-entree-ticks"),
+                    getConfig().getInt("titre.duree-ticks"),
+                    getConfig().getInt("titre.fondu-sortie-ticks")
                 );
             }
             if (!repMessage.isEmpty()) {
@@ -487,17 +506,8 @@ public class SHReminders extends JavaPlugin {
 
     /** Son lu en config : ancien nom (ENTITY_PLAYER_LEVELUP) ou clé (minecraft:entity.player.levelup). */
     static Sound sound(String raw) {
-        if (raw == null || raw.isBlank()) return null;
-        String s = raw.trim();
-        if (s.indexOf(':') >= 0 || s.indexOf('.') >= 0) {
-            NamespacedKey key = NamespacedKey.fromString(s.toLowerCase(Locale.ROOT));
-            return key == null ? null : Registry.SOUND_EVENT.get(key);
-        }
-        try {
-            return (Sound) Sound.class.getField(s.toUpperCase(Locale.ROOT)).get(null);
-        } catch (ReflectiveOperationException | ClassCastException e) {
-            return null;
-        }
+        // Sans journal : l'appelant signale lui-même un son inconnu, avec le rappel en cause
+        return NomsJeu.son(raw, null, null);
     }
 
     private String encodeKey(String key) {
@@ -732,12 +742,12 @@ public class SHReminders extends JavaPlugin {
 
         @Override
         public String getAuthor() {
-            return plugin.getDescription().getAuthors().isEmpty() ? "Cry_Legende" : String.join(", ", plugin.getDescription().getAuthors());
+            return plugin.getPluginMeta().getAuthors().isEmpty() ? "Cry_Legende" : String.join(", ", plugin.getPluginMeta().getAuthors());
         }
 
         @Override
         public String getVersion() {
-            return plugin.getDescription().getVersion();
+            return plugin.getPluginMeta().getVersion();
         }
 
         @Override
@@ -807,10 +817,10 @@ public class SHReminders extends JavaPlugin {
 
             // Construire dynamiquement : n'affiche que les unités non-nulles
             StringBuilder sb = new StringBuilder();
-            if (days > 0) sb.append(days).append("j ");
-            if (hours > 0) sb.append(hours).append("h ");
-            if (minutes > 0) sb.append(minutes).append("min ");
-            if (secs > 0 || sb.length() == 0) sb.append(secs).append("s");
+            if (days > 0) sb.append(days).append(plugin.message("countdown_days")).append(' ');
+            if (hours > 0) sb.append(hours).append(plugin.message("countdown_hours")).append(' ');
+            if (minutes > 0) sb.append(minutes).append(plugin.message("countdown_minutes")).append(' ');
+            if (secs > 0 || sb.length() == 0) sb.append(secs).append(plugin.message("countdown_seconds"));
 
             return sb.toString().trim();
         }

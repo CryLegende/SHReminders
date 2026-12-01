@@ -146,6 +146,15 @@ preferences:
   table: shreminders_muted
   relecture-secondes: 30
 
+# Durée d'affichage du titre et du sous-titre des rappels, en ticks (20 = 1 s)
+titre:
+  # Apparition en fondu
+  fondu-entree-ticks: 10
+  # Temps affiché
+  duree-ticks: 70
+  # Disparition en fondu
+  fondu-sortie-ticks: 20
+
 reminders:
   "Vote":
     placeholderId: vote

@@ -417,7 +417,7 @@ public final class NetworkReminders {
             db.upsert(row);
             plugin.putReminder(toReminder(row));
             bus.publish(channel, message("changed", row.playerId(), row.reminderId()));
-            plugin.runMain(() -> sender.sendMessage(ChatColor.GREEN + "Rappel '" + reminderId + "' programmé pour " + target.name() + "."));
+            plugin.runMain(() -> sender.sendMessage(plugin.message("scheduled_network", "%id%", reminderId, "%player%", target.name())));
         } catch (SQLException e) {
             logError("Programmation d'un rappel impossible", e);
             plugin.runMain(() -> sender.sendMessage(plugin.networkMessage("database_error")));

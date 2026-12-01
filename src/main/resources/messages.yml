@@ -11,6 +11,8 @@ schedule_usage: "&7&l« &c&lSH &8&l» &7Utilisation : &c/shreminders schedule <j
 unknown_reminder: "&7&l« &c&lSH &8&l» &7Aucun rappel dans la configuration pour l'id '&c%id%&7'."
 player_not_found_local: "&7&l« &c&lSH &8&l» &7Le joueur '&c%player%&7' n'a pas été trouvé ou n'a jamais joué sur ce serveur."
 scheduled: "&7&l« &a&lSH &8&l» &7Rappel '&a%id%&7' programmé pour &a%player%&7."
+# Mode réseau : rappel programmé (affiché aussi à la console)
+scheduled_network: "&aRappel '%id%' programmé pour %player%."
 reminders_unavailable: "&7&l« &c&lSH &8&l» &cLes rappels ne sont pas chargés&7, la programmation est impossible. Voir la console."
 import_inactive: "&7&l« &c&lSH &8&l» &7L'importation demande &cSHNetwork &7et &creseau.actif: true &7dans config.yml."
 
@@ -44,6 +46,12 @@ notifications_list: "&7&l« &e&lSH &8&l» &e%player% &7a coupé en jeu les rappe
 notifications_muted: "&7&l« &a&lSH &8&l» &7Rappels &e%group% &7coupés en jeu pour &a%player%&7."
 notifications_unmuted: "&7&l« &a&lSH &8&l» &7Rappels &e%group% &7rétablis en jeu pour &a%player%&7."
 notifications_error: "&7&l« &c&lSH &8&l» &7La base des rappels &cne répond pas&7, rien n'a été changé."
+
+# %shreminders_next_<id>% : temps restant, chaque unité non nulle suivie de son abréviation (ex. 2h 5min 3s)
+countdown_days: "j"
+countdown_hours: "h"
+countdown_minutes: "min"
+countdown_seconds: "s"
 
 # %shreminders_notifications_<groupe>% : le joueur voit en jeu les rappels de ce groupe, ou les a coupés.
 placeholder_notifications_on: "Oui"

@@ -12,7 +12,8 @@ import java.nio.charset.StandardCharsets;
 
 /**
  * Lecture stricte de config.yml et messages.yml : un fichier illisible lève une erreur au lieu de donner une
- * configuration vide en silence. Une clé absente du fichier du serveur prend la valeur de celui du jar.
+ * configuration vide en silence. Les options du jar absentes du fichier du serveur y sont ajoutées
+ * ({@link FichierConfig}) et une clé encore absente prend la valeur de celui du jar.
  */
 public final class ConfigFiles {
 
@@ -40,20 +41,19 @@ public final class ConfigFiles {
     private ConfigFiles() {
     }
 
-    /** Le fichier du dossier du plugin (créé depuis le jar s'il manque), complété par celui du jar. */
-    public static YamlConfiguration read(JavaPlugin plugin, String name) throws ReadError {
-        File file = new File(plugin.getDataFolder(), name);
-        if (!file.exists()) {
-            plugin.saveResource(name, false);
-        }
-        YamlConfiguration yaml = new YamlConfiguration();
+    /**
+     * Le fichier du dossier du plugin (créé depuis le jar s'il manque), complété des options nouvelles du jar, avec les
+     * valeurs du jar par défaut. Les sections de contenu {@code contenus} ne reçoivent jamais les exemples du jar.
+     */
+    public static YamlConfiguration read(JavaPlugin plugin, String name, String... contenus) throws ReadError {
         try {
-            yaml.load(file);
-        } catch (IOException | InvalidConfigurationException e) {
+            return FichierConfig.charger(plugin, name, contenus);
+        } catch (InvalidConfigurationException e) {
+            // FichierConfig ajoute le nom du fichier au message : la cause garde le texte de l'analyseur seul
+            throw new ReadError(name, e.getCause() != null ? e.getCause() : e);
+        } catch (IOException e) {
             throw new ReadError(name, e);
         }
-        yaml.setDefaults(bundled(plugin, name));
-        return yaml;
     }
 
     /** Vérifie qu'un fichier YAML se lit sans erreur ; {@code label} est le nom affiché dans le message d'erreur. */
