@@ -1,150 +1,69 @@
-# Configuration pour le plugin SHReminders
+# SHReminders : rappels programmés par joueur, même hors ligne.
+#
+# Un rappel se programme pour un joueur avec un délai. À l'échéance, sa commande console est lancée (même joueur hors
+# ligne) et, si le joueur est là, il voit un titre, un message, une barre d'action et entend un son. Le rappel peut se
+# répéter ensuite : chaque répétition n'a lieu que joueur connecté, une répétition due pendant son absence part à sa
+# connexion. Programmer un rappel déjà en attente pour ce joueur le remplace.
+#
+# Commandes (console comprise) :
+#   /shreminders schedule <joueur> <id>      Programme le rappel <id> (section rappels) pour un joueur, même hors ligne.
+#                                            La forme /shreminders <joueur> <id> marche aussi. Depuis la console, seules
+#                                            les erreurs répondent.
+#   /shreminders list [joueur]               Rappels en attente : le nombre par rappel, ou ceux d'un joueur avec le temps
+#                                            restant.
+#   /shreminders notifications <joueur> [<groupe> <activer|desactiver>]
+#                                            Sans groupe : les groupes coupés par le joueur. Avec : les coupe ou les rétablit.
+#   /shreminders reload                      Relit config.yml et messages.yml. Un fichier illisible annule le rechargement.
+#                                            Les rappels en attente dont l'identifiant a disparu de la section rappels sont
+#                                            supprimés (en réseau : ignorés par ce serveur). Les sections base-de-donnees,
+#                                            reseau et preferences demandent un redémarrage.
+#   /shreminders import                      Reprend dans la base les rappels d'un fichier reminders.yml du dossier du plugin.
+#
+# Permissions :
+#   shreminders.admin                        Toutes les sous-commandes (op par défaut).
+#     shreminders.admin.schedule, .list, .notifications, .reload, .import
+#
+# Placeholders (PlaceholderAPI) :
+#   %shreminders_next_<nom>%                 Temps restant avant le rappel du joueur dont le placeholder vaut <nom> (clé
+#                                            placeholder du rappel, sinon son identifiant en minuscules sans signes), au
+#                                            format des unités countdown_* de messages.yml (2h 5min 3s). Sans rappel en
+#                                            attente : un texte de placeholder-textes.
+#   %shreminders_notifications_<groupe>%     placeholder_notifications_on ou _off de messages.yml selon que le joueur
+#                                            voit en jeu les rappels de ce groupe ou les a coupés.
+#
+# Les textes des commandes sont dans messages.yml.
 
-# --- COMMANDES ---
-# /shreminders schedule <joueur> <id_rappel_config>
-#   Description: Programme un rappel pour un joueur (même hors ligne) basé sur une configuration
-#                définie dans la section "reminders" de ce fichier.
-#                Si un rappel avec le même <id_rappel_config> existe déjà pour ce joueur, il est remplacé.
-#                La forme /shreminders <joueur> <id_rappel_config> est aussi acceptée.
-#                Depuis la console, seules les erreurs sont affichées.
-#   Permission: shreminders.admin.schedule
-#   Exemple: /shreminders schedule Notch monPremierRappel
-#     -> Va chercher la configuration sous "reminders.monPremierRappel:"
-#
-# /shreminders import
-#   Description: Avec SHNetwork, reprend reminders.yml dans la base partagée, sans toucher aux rappels qui y sont déjà.
-#   Permission: shreminders.admin.import
-#
-# /shreminders reload
-#   Description: Recharge config.yml et messages.yml. Un fichier illisible annule le rechargement : l'ancienne
-#                configuration reste active et le fichier fautif est indiqué. reminders.yml et la base ne sont pas
-#                touchés. Les rappels en attente dont l'identifiant n'est plus dans config.yml sont signalés : en mode
-#                local ils sont supprimés. La section "reseau" n'est lue qu'au démarrage.
-#   Permission: shreminders.admin.reload
-#
-# /shreminders list [joueur]
-#   Description: Rappels en attente : le nombre par identifiant, ou ceux d'un joueur avec le temps restant.
-#   Permission: shreminders.admin.list
-#
-# /shreminders notifications <joueur> [<groupe> <activer|desactiver>]
-#   Description: Sans groupe, les groupes de rappels que le joueur a coupés. Avec un groupe, les coupe (desactiver) ou
-#                les rétablit (activer) pour lui. Voir la section "preferences" plus bas.
-#   Permission: shreminders.admin.notifications
-#
-# shreminders.admin donne toutes les permissions ci-dessus (op par défaut) ; chacune se donne aussi séparément.
-# Alias : aucun. Les textes des commandes sont dans messages.yml.
-#
-# --- PLUSIEURS SERVEURS DE JEU ---
-# Avec SHNetwork (voir la section "reseau" plus bas), les rappels sont dans la base partagée et chaque rappel n'est déclenché
-# qu'une fois pour tout le réseau : la commande console part d'un seul serveur, titre, message, barre d'action et son sont
-# affichés par le serveur où se trouve le joueur. Les textes du mode réseau sont dans messages.yml.
+# Base MariaDB : les rappels en attente (une ligne par joueur et par rappel) et les groupes coupés par les joueurs. Les
+# tables sont créées si elles manquent. Demande un redémarrage.
+base-de-donnees:
+  url: "jdbc:mariadb://127.0.0.1:3306/minecraft"
+  utilisateur: Serveur
+  mot-de-passe: CHANGE_ME
+  # Délai maximal de connexion, en millisecondes. Une base qui ne répond pas fait attendre les rappels échus ; la commande
+  # schedule répond alors que la base ne répond pas.
+  delai-ms: 5000
+  table-rappels: shreminders_rappels
+  # Une ligne (uuid, reminder_group, player_name) par joueur et par groupe coupé. D'autres outils peuvent l'écrire (le site).
+  table-coupes: shreminders_muted
 
-# --- PLACEHOLDERS (Nécessite PlaceholderAPI) ---
-# Les placeholders affichent le temps restant avant le prochain déclenchement d'un rappel spécifique
-# pour le joueur actuel.
-#
-# Format: %shreminders_next_<id_placeholder>%
-#
-#   <id_placeholder> peut être:
-#     1. La valeur de la clé "placeholderId" définie dans la configuration du rappel.
-#        Exemple: Si dans "reminders.monVote:", vous avez "placeholderId: vote",
-#                 le placeholder sera %shreminders_next_vote%
-#
-#     2. Si "placeholderId" n'est pas défini, ce sera l'<id_rappel_config> "nettoyé"
-#        (converti en minuscules, sans caractères spéciaux).
-#        Exemple: Si l'ID du rappel est "SuperRappel!", le placeholder serait
-#                 %shreminders_next_superrappel%
-#
-#   Valeurs retournées par le placeholder:
-#     - Compte à rebours formaté (défini par 'placeholderCountdownFormat') si un rappel est en attente.
-#     - Message spécifique (défini dans 'placeholderMessages') si le rappel est terminé,
-#       n'existe pas, ou dans d'autres états.
-#       Par défaut "none" ou "Terminé" selon la situation.
-#
-# Exemples de placeholders:
-#   %shreminders_next_vote%
-#   %shreminders_next_quetejournaliere%
-#
-#   %shreminders_notifications_<groupe>% : placeholder_notifications_on de messages.yml si le joueur voit en jeu les
-#   rappels de ce groupe, placeholder_notifications_off s'il les a coupés.
-#
-# --- STRUCTURE DE CONFIGURATION D'UN RAPPEL ---
-# reminders:
-#   <id_rappel_config>:   # Identifiant unique pour ce type de rappel
-#     delay: <minutes>    # Délai en minutes avant le premier déclenchement
-#     command: "<commande>" # Commande à exécuter (console), %player% est remplacé
-#     title: "<texte>"      # Titre à afficher au joueur (supporte les codes couleurs &)
-#     subtitle: "<texte>"   # Sous-titre
-#     message: "<texte>"    # Message dans le chat
-#     actionbar: "<texte>"  # Message dans l'action bar
-#     sound: "<NOM_DU_SON>" # Son joué au joueur seul avec le rappel (ex: BLOCK_NOTE_BLOCK_HARP) ; vide ou none : aucun son
-#     soundVolume: <nombre> # Volume du son (ex: 0.5)
-#     soundPitch: <nombre>  # Tonalité du son (ex: 1.2)
-#     placeholderId: "<id_court>" # (Optionnel) ID court pour le placeholder
-#     groupe: "<groupe>"    # (Optionnel) Groupe du rappel : le joueur peut couper en jeu tous les rappels d'un groupe
-#                           # (lettres minuscules, chiffres, - et _, 32 caractères au plus ; voir "preferences")
-#
-#     repeat:               # (Optionnel) Section pour les rappels répétitifs
-#       enabled: <true|false>
-#       delay: <minutes>    # Délai en minutes entre chaque répétition
-#       maxRepeat: <nombre> # Nombre maximum de répétitions (-1 pour infini)
-#       # Les clés title, subtitle, message, command, actionbar, sound, soundVolume, soundPitch
-#       # peuvent aussi être définies ici pour la répétition, avec un comportement spécifique.
+# Groupes coupés : la table est relue en entier à cet intervalle, en secondes. Demande un redémarrage.
+preferences:
+  relecture-secondes: 30
 
-# --- CONFIGURATION GÉNÉRALE DES PLACEHOLDERS ---
-# (Voir plus bas dans le fichier pour placeholderMessages et placeholderCountdownFormat)
-
-# Début de votre configuration réelle ci-dessous
-# -------------------------------------------------
-placeholderCountdownFormat: "{h}h {m}m {s}s"
-
-# Messages retournés par les placeholders selon l'état du rappel
-placeholderMessages:
-  triggeredNoRepeat: "none"   # Rappel déclenché sans répétition activée
-  repeatFinished: "none"      # Toutes les répétitions terminées
-  mainDoneNoRepeat: "none"    # Rappel principal exécuté, pas de répétition en cours
-  notFound: "none"            # Aucun rappel trouvé pour cet identifiant
-
-# Plusieurs serveurs de jeu : actif seulement si SHNetwork est installé ; sans lui, ou avec actif: false, rien ne change
-# (tout reste dans reminders.yml). Avec SHNetwork, les rappels sont dans la base ci-dessous, partagée par tous les serveurs :
-#   - /shreminders programme un rappel pour un joueur connecté sur n'importe quel serveur, ou hors ligne ;
-#   - chaque serveur tente de réclamer en base les rappels échus, un seul y parvient : lui seul exécute la commande console
-#     et annonce le rappel aux autres serveurs, qui l'affichent si le joueur est chez eux ;
+# Plusieurs serveurs de jeu sur la même base, avec SHNetwork. Sans SHNetwork, ou avec actif: false, les rappels sont ceux
+# de ce serveur seul. Avec SHNetwork :
+#   - chaque rappel échu est réclamé en base par tous les serveurs, un seul y parvient : lui seul lance la commande
+#     console, et le serveur où se trouve le joueur lui montre le rappel ;
 #   - une répétition n'est réclamée que par le serveur où se trouve le joueur ;
-#   - %shreminders_next_...% lit une copie en mémoire, relue après chaque changement ;
-#   - reminders.yml n'est plus lu ni écrit : /shreminders import le reprend dans la base.
-# Tous les serveurs doivent avoir les mêmes rappels dans config.yml. Demande un redémarrage : tout le bloc.
+#   - un serveur qui ne connaît pas un rappel dans sa section rappels l'ignore sans le supprimer.
+# Tous les serveurs doivent avoir les mêmes rappels. Demande un redémarrage.
 reseau:
   actif: true
-  # Canal du bus SHNetwork : changements de la base et rappels déclenchés
+  # Canal du bus SHNetwork
   canal: shreminders
-  # Table des comptes connus du réseau (colonnes name en minuscules et display_name) : retrouve un joueur par son pseudo
-  # avec /shreminders même s'il ne s'est jamais connecté sur ce serveur.
-  # Vide : seuls les joueurs connectés sur le réseau ou déjà venus sur ce serveur sont retrouvés.
+  # Table des comptes du réseau (colonnes name en minuscules et display_name) : retrouve un joueur par son pseudo même
+  # s'il n'est jamais venu sur ce serveur. Vide : joueurs connectés au réseau ou déjà venus ici seulement.
   table-comptes: ""
-  base-de-donnees:
-    url: "jdbc:mariadb://127.0.0.1:3306/minecraft"
-    utilisateur: shreminders
-    mot-de-passe: CHANGE_ME
-    # Délai maximal de connexion à la base, en millisecondes. Une base qui ne répond pas fait échouer la commande
-    # avec un message ; les rappels échus attendent qu'elle revienne.
-    delai-ms: 5000
-
-# Rappels coupés par les joueurs. Un joueur peut couper l'affichage en jeu (titre, message, barre d'action, son) des
-# rappels d'un groupe (clé "groupe" d'un rappel) ; la commande console du rappel est lancée quand même.
-# Les choix sont dans la table ci-dessous : une ligne (uuid, reminder_group, player_name) par joueur et par groupe coupé.
-# Elle se modifie avec /shreminders notifications ou par un autre outil (le site, par exemple) : le plugin la relit
-# toutes les "relecture-secondes". La table est créée si elle manque. Sans url, personne ne peut couper ses rappels.
-# Demande un redémarrage : tout le bloc.
-preferences:
-  base-de-donnees:
-    url: ""
-    utilisateur: ""
-    mot-de-passe: CHANGE_ME
-    # Délai maximal de connexion à la base, en millisecondes
-    delai-ms: 5000
-  table: shreminders_muted
-  relecture-secondes: 30
 
 # Durée d'affichage du titre et du sous-titre des rappels, en ticks (20 = 1 s)
 titre:
@@ -155,51 +74,71 @@ titre:
   # Disparition en fondu
   fondu-sortie-ticks: 20
 
-reminders:
+# Texte rendu par %shreminders_next_<nom>% quand il n'y a pas de temps restant à montrer
+placeholder-textes:
+  # Aucun rappel en attente pour ce joueur
+  absent: "none"
+  # Rappel principal passé, sans répétition
+  declenche: "none"
+  # Rappel principal passé, répétitions en cours
+  principal-passe: "none"
+  # Toutes les répétitions faites
+  repetitions-finies: "none"
+
+# Les rappels, par identifiant (celui de /shreminders schedule). Un identifiant de vote doit être le nom du site de vote
+# sur le site web. Codes couleur & dans les textes ; un texte vide n'est pas montré.
+#   delai-minutes        Délai avant le rappel principal.
+#   commande             Commande console lancée à l'échéance, joueur connecté ou non (%player% = son pseudo).
+#   titre, sous-titre    Titre montré au joueur ; il part dès que l'un des deux est écrit (&r : titre vide).
+#   message              Message dans le chat.
+#   barre-action         Texte dans la barre d'action.
+#   son                  Son joué au joueur seul (BLOCK_NOTE_BLOCK_HARP ou minecraft:block.note_block.harp) ; vide ou
+#                        none : aucun son.
+#   son-volume           Volume du son.
+#   son-hauteur          Hauteur du son.
+#   placeholder          Nom court du placeholder %shreminders_next_<nom>%.
+#   groupe               Groupe que le joueur peut couper : il ne voit plus le rappel en jeu, la commande part quand même
+#                        (minuscules, chiffres, - et _, 32 caractères au plus).
+#   repetition           Répétitions après le rappel principal :
+#     active             Vrai pour répéter.
+#     intervalle-minutes Temps entre deux répétitions.
+#     nombre             Nombre de répétitions ; -1 : sans fin.
+#     commande, titre, sous-titre, message, barre-action, son, son-volume, son-hauteur
+#                        Ce que fait chaque répétition, joueur connecté (même sens que plus haut).
+rappels:
   "Vote":
-    placeholderId: vote
-    groupe: vote
-    delay: 180 # en minutes
-    title: "&r"
-    subtitle: "&7&l« &a&lVote &adisponible &8&l»"
+    delai-minutes: 180
+    commande: ""
+    titre: "&r"
+    sous-titre: "&7&l« &a&lVote &adisponible &8&l»"
     message: "&7&l« &a&lSH &8&l» &7Le &a&lVote &7est disponible, faites &f/vote &7pour voter."
-    command: "msg %player% Le vote est disponible, faites /vote pour voter."
-    actionbar: "&7&l« &a&lVote &adisponible &8&l»"
-    sound: BLOCK_NOTE_BLOCK_HARP
-    soundVolume: 0.5
-    soundPitch: 1.2
-    repeat:
-      enabled: true
-      delay: 5 # en minutes
-      maxRepeat: 2
-      title: ""
-      subtitle: ""
+    barre-action: "&7&l« &a&lVote &adisponible &8&l»"
+    son: BLOCK_NOTE_BLOCK_HARP
+    son-volume: 0.5
+    son-hauteur: 1.2
+    placeholder: vote
+    groupe: vote
+    repetition:
+      active: true
+      intervalle-minutes: 5
+      nombre: 2
+      commande: ""
+      titre: ""
+      sous-titre: ""
       message: "&7&l« &a&lSH &8&l» &7Le &a&lVote &7est toujours disponible, faites &f/vote &7pour voter."
-      command: ""
-      actionbar: "&7&l« &eLe vote est toujours disponible ! &8&l»"
-      sound: BLOCK_NOTE_BLOCK_HARP
-      soundVolume: 0.5
-      soundPitch: 1.2
+      barre-action: "&7&l« &eLe vote est toujours disponible ! &8&l»"
+      son: BLOCK_NOTE_BLOCK_HARP
+      son-volume: 0.5
+      son-hauteur: 1.2
 
   "Kit Quotidien":
-    placeholderId: kitquotidien
-    delay: 1440
-    title: "&r"
-    subtitle: ""
+    delai-minutes: 1440
+    titre: "&r"
     message: "&7&l« &a&lSH &8&l» &7Votre &fKit &9&lQuotidien &7est de nouveau disponible !"
-    actionbar: "&7&l« &9&k!!!&r &8&l» &7Votre &fKit &9&lQuotidien &7est disponible ! &7&l« &9&k!!!&r &8&l»"
-    sound: BLOCK_NOTE_BLOCK_HARP
-    soundVolume: 0.5
-    soundPitch: 1.2
-    repeat:
-      enabled: false
-      delay: 5
-      maxRepeat: 2
-      title: ""
-      subtitle: ""
-      message: ""
-      command: ""
-      actionbar: "&7&l« &9&k!!!&r &8&l» &7Votre &fKit &9&lQuotidien &7est disponible ! &7&l« &9&k!!!&r &8&l»"
-      sound: BLOCK_NOTE_BLOCK_HARP
-      soundVolume: 0.5
-      soundPitch: 1.2
+    barre-action: "&7&l« &9&k!!!&r &8&l» &7Votre &fKit &9&lQuotidien &7est disponible ! &7&l« &9&k!!!&r &8&l»"
+    son: BLOCK_NOTE_BLOCK_HARP
+    son-volume: 0.5
+    son-hauteur: 1.2
+    placeholder: kitquotidien
+    repetition:
+      active: false

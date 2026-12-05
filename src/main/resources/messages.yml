@@ -11,17 +11,18 @@ schedule_usage: "&7&l« &c&lSH &8&l» &7Utilisation : &c/shreminders schedule <j
 unknown_reminder: "&7&l« &c&lSH &8&l» &7Aucun rappel dans la configuration pour l'id '&c%id%&7'."
 player_not_found_local: "&7&l« &c&lSH &8&l» &7Le joueur '&c%player%&7' n'a pas été trouvé ou n'a jamais joué sur ce serveur."
 scheduled: "&7&l« &a&lSH &8&l» &7Rappel '&a%id%&7' programmé pour &a%player%&7."
-# Mode réseau : rappel programmé (affiché aussi à la console)
+# Avec SHNetwork : rappel programmé (affiché aussi à la console)
 scheduled_network: "&aRappel '%id%' programmé pour %player%."
 reminders_unavailable: "&7&l« &c&lSH &8&l» &cLes rappels ne sont pas chargés&7, la programmation est impossible. Voir la console."
-import_inactive: "&7&l« &c&lSH &8&l» &7L'importation demande &cSHNetwork &7et &creseau.actif: true &7dans config.yml."
+# /shreminders import sans fichier reminders.yml dans le dossier du plugin
+import_none: "&7&l« &e&lSH &8&l» &7Aucun fichier &ereminders.yml &7à reprendre."
 
 # /shreminders reload
 reloaded: "&7&l« &a&lSH &8&l» &7Configuration et messages &arechargés&7 (&a%count% &7rappels configurés)."
 reload_error: "&7&l« &c&lSH &8&l» &cRechargement annulé&7, l'ancienne configuration reste active. &f%file% &7: &c%error%"
-reload_orphans_local: "&7&l« &6&lSH &8&l» &6%count% &7rappel(s) en attente ont un identifiant absent de config.yml : ils vont être &6supprimés&7."
+reload_orphans_local: "&7&l« &6&lSH &8&l» &6%count% &7rappel(s) en attente ont un identifiant absent de config.yml : ils sont &6supprimés&7."
 reload_orphans_network: "&7&l« &6&lSH &8&l» &6%count% &7rappel(s) en attente ont un identifiant absent de config.yml : ce serveur les &6ignore&7."
-reload_restart: "&7&l« &6&lSH &8&l» &6reseau.* &7a changé : un redémarrage est nécessaire pour qu'il soit pris en compte."
+reload_restart: "&7&l« &6&lSH &8&l» &6base-de-donnees.* &7ou &6reseau.* &7a changé : un redémarrage est nécessaire pour qu'il soit pris en compte."
 reload_restart_preferences: "&7&l« &6&lSH &8&l» &6preferences.* &7a changé : un redémarrage est nécessaire pour qu'il soit pris en compte."
 
 # /shreminders list
@@ -40,7 +41,7 @@ list_more: "&7... et &e%more% &7autre(s)."
 
 # /shreminders notifications
 notifications_usage: "&7&l« &c&lSH &8&l» &7Utilisation : &c/shreminders notifications <joueur> [<groupe> <activer|desactiver>]&7."
-notifications_inactive: "&7&l« &c&lSH &8&l» &7Aucune base dans la section &cpreferences &7de config.yml : les joueurs ne peuvent pas couper leurs rappels."
+notifications_inactive: "&7&l« &c&lSH &8&l» &7Les rappels ne sont pas chargés : les groupes coupés ne se changent pas pour l'instant."
 notifications_none: "&7&l« &e&lSH &8&l» &e%player% &7voit tous ses rappels en jeu."
 notifications_list: "&7&l« &e&lSH &8&l» &e%player% &7a coupé en jeu les rappels : &e%groups%&7."
 notifications_muted: "&7&l« &a&lSH &8&l» &7Rappels &e%group% &7coupés en jeu pour &a%player%&7."
@@ -57,8 +58,7 @@ countdown_seconds: "s"
 placeholder_notifications_on: "Oui"
 placeholder_notifications_off: "Non"
 
-# Mode réseau
-# /shreminders schedule : la base partagée ne répond pas, le rappel n'a pas été programmé.
+# /shreminders schedule : la base ne répond pas, le rappel n'a pas été programmé.
 database_error: "&7&l« &c&lSH &8&l» &7La base des rappels &cne répond pas&7, le rappel n'a pas été programmé."
 
 # /shreminders schedule : joueur ni connecté sur le réseau, ni connu de la table des comptes, ni déjà venu sur ce serveur.
@@ -66,7 +66,7 @@ database_error: "&7&l« &c&lSH &8&l» &7La base des rappels &cne répond pas&7, 
 player_not_found: "&7&l« &c&lSH &8&l» &7Le joueur &c%player%&7 n'a pas été trouvé sur le réseau."
 
 # /shreminders import terminée. %IMPORTED% = rappels ajoutés à la base, %PRESENT% = rappels qui y étaient déjà.
-import_success: "&7&l« &a&lSH &8&l» &a%IMPORTED%&7 rappels importés dans la base du réseau (&a%PRESENT%&7 déjà présents)."
+import_success: "&7&l« &a&lSH &8&l» &a%IMPORTED%&7 rappels repris dans la base (&a%PRESENT%&7 déjà présents)."
 
-# /shreminders import : fichier illisible ou base injoignable.
+# /shreminders import : base injoignable.
 import_error: "&7&l« &c&lSH &8&l» &7Importation &céchouée&7, voir la console."
