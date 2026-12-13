@@ -228,7 +228,7 @@ final class Moteur implements Listener {
             } else if (gagne) {
                 principalGagne(r, def, prochaine);
             } else {
-                // déclenché par un autre serveur, ou reprogrammé entre-temps : on relit
+                // reprogrammé entre-temps : on relit
                 relire(r);
             }
         }));
