@@ -25,7 +25,7 @@ Les rappels en attente sont dans une table MariaDB. Le planificateur ne regarde 
 ## Dépendances
 
 - Base MariaDB (section `base-de-donnees`)
-- Optionnelles : `PlaceholderAPI` (placeholders), `SHNetwork` (plusieurs serveurs sur les mêmes rappels)
+- Optionnelles : `PlaceholderAPI` (placeholders)
 
 ## Commandes
 
@@ -34,7 +34,7 @@ Les rappels en attente sont dans une table MariaDB. Le planificateur ne regarde 
 | `/shreminders schedule <joueur> <id>` | `/shreminders <joueur> <id>` | Programme un rappel pour un joueur, même hors ligne ; celui du même identifiant déjà programmé pour lui est remplacé. Depuis la console, seules les erreurs répondent. | `shreminders.admin.schedule` |
 | `/shreminders list [joueur]` | — | Rappels en attente : le nombre par identifiant, ou ceux d'un joueur avec le temps restant. | `shreminders.admin.list` |
 | `/shreminders notifications <joueur> [<groupe> <activer\|desactiver>]` | — | Groupes de rappels coupés par un joueur ; avec un groupe, les coupe ou les rétablit pour lui. | `shreminders.admin.notifications` |
-| `/shreminders reload` | — | Relit `config.yml` et `messages.yml`. Un fichier illisible annule le rechargement et le fichier fautif est indiqué. Les rappels en attente dont l'identifiant a disparu de `config.yml` sont supprimés (en réseau : ignorés par ce serveur). | `shreminders.admin.reload` |
+| `/shreminders reload` | — | Relit `config.yml` et `messages.yml`. Un fichier illisible annule le rechargement et le fichier fautif est indiqué. Les rappels en attente dont l'identifiant a disparu de `config.yml` sont supprimés. | `shreminders.admin.reload` |
 | `/shreminders import` | — | Reprend dans la base les rappels d'un fichier `reminders.yml` du dossier du plugin (fait seul au démarrage). | `shreminders.admin.import` |
 
 ## Permissions
@@ -73,17 +73,6 @@ Un rappel peut porter un `groupe` (par exemple `vote` sur tous les rappels de vo
 
 - **Données.** Table `base-de-donnees.table-coupes` : une ligne `(uuid, reminder_group, player_name)` par joueur et par groupe coupé.
 - **Qui écrit.** `/shreminders notifications`, ou tout autre outil qui a les droits sur la table (le site, par exemple). Le plugin relit la table entière toutes les `preferences.relecture-secondes` et ne consulte qu'une copie en mémoire ; une base injoignable garde la dernière copie.
-
-## Plusieurs serveurs (SHNetwork)
-
-Quand `SHNetwork` est installé et que `reseau.actif` vaut `true`, les serveurs qui partagent la même base partagent les mêmes rappels.
-
-- **Une seule exécution.** Il n'y a pas de serveur meneur : chaque serveur réclame en base les rappels échus. Le rappel principal se réclame par un `UPDATE` (ou un `DELETE` sans répétition) dont la condition reprend l'état lu : pas encore passé et à cette heure. Le serveur qui touche la ligne lance la commande console ; les autres voient zéro ligne et relisent. Un serveur qui tombe ne retarde rien, et la même commande n'est jamais lancée deux fois. Si le serveur qui a réclamé s'arrête avant de lancer la commande, elle est perdue plutôt que rejouée.
-- **Affichage.** Le serveur qui a réclamé montre le rappel à son joueur s'il est chez lui et publie `fire` sur le canal `reseau.canal` ; le serveur où se trouve le joueur le lui montre.
-- **Répétitions.** Seul le serveur où se trouve le joueur les réclame. Le compteur et l'heure suivante sont dans la ligne : un joueur qui change de serveur ne voit ni répétition en double ni répétition perdue.
-- **Programmation.** Le joueur est retrouvé parmi les joueurs connectés au réseau, puis dans la table `reseau.table-comptes`, puis parmi ceux déjà venus sur ce serveur. L'UUID est celui du réseau, jamais celui d'une recherche Mojang.
-- **Rappel absent de `config.yml`.** Un serveur qui ne connaît pas un identifiant l'ignore (avertissement dans la console) sans supprimer sa ligne. Tous les serveurs doivent avoir les mêmes rappels et des horloges synchronisées.
-- **Mode réseau inutilisable.** Si SHNetwork est présent mais ne répond pas, le plugin se désactive au démarrage plutôt que de laisser chaque serveur lancer les commandes de ses propres rappels.
 
 ## Base injoignable
 

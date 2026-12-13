@@ -1,8 +1,6 @@
 package org.Cry_Legende.sHReminders;
 
-import com.google.gson.JsonObject;
 import org.Cry_Legende.sHReminders.Definitions.Definition;
-import org.Cry_Legende.sHReminders.network.NetBus;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -17,7 +15,6 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.nio.file.Files;
-import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -33,8 +30,7 @@ import java.util.logging.Level;
  * <p>
  * Chaque seconde, sur le fil principal, il prend dans la file les rappels dus et les réclame en base : le rappel
  * principal part même si le joueur est hors ligne (sa commande console est lancée), une répétition ne part que si le
- * joueur est sur ce serveur ; sinon elle attend sa connexion. La base décide : si plusieurs serveurs partagent les
- * rappels (SHNetwork), un seul déclenche chacun d'eux.
+ * joueur est sur ce serveur ; sinon elle attend sa connexion. La base décide.
  */
 final class Moteur implements Listener {
 
@@ -44,7 +40,6 @@ final class Moteur implements Listener {
     private final SHReminders plugin;
     private final Base base;
     private final Rappels rappels = new Rappels();
-    private final Reseau reseau;
     /** Terminé quand les rappels sont chargés ; une programmation lancée avant attend. */
     private final CompletableFuture<Void> pret = new CompletableFuture<>();
     private final Set<String> orphelinsSignales = ConcurrentHashMap.newKeySet();
@@ -52,18 +47,13 @@ final class Moteur implements Listener {
     private volatile long dernierAvertissement;
     private BukkitTask horloge;
 
-    Moteur(SHReminders plugin, Base base, Reseau reseau) {
+    Moteur(SHReminders plugin, Base base) {
         this.plugin = plugin;
         this.base = base;
-        this.reseau = reseau;
     }
 
     Rappels rappels() {
         return rappels;
-    }
-
-    boolean enReseau() {
-        return reseau != null;
     }
 
     boolean charge() {
@@ -74,9 +64,6 @@ final class Moteur implements Listener {
 
     /** Prépare la base, reprend reminders.yml s'il existe, charge les rappels et lance le planificateur. */
     void demarrer() {
-        if (reseau != null) {
-            reseau.ecouter(this::message);
-        }
         Thread chargeur = new Thread(this::chargerAuDemarrage, "SHReminders-Demarrage");
         chargeur.setDaemon(true);
         chargeur.start();
@@ -170,7 +157,7 @@ final class Moteur implements Listener {
         return new long[]{ajoutes, deja};
     }
 
-    /** Rappels dont l'identifiant n'est plus dans config.yml : supprimés seul, ignorés en réseau (un autre serveur peut les connaître). */
+    /** Rappels dont l'identifiant n'est plus dans config.yml : supprimés. */
     int retirerOrphelins() {
         Definitions defs = plugin.definitions();
         Set<String> ids = new HashSet<>();
@@ -179,19 +166,15 @@ final class Moteur implements Listener {
             if (!defs.contient(r.id())) {
                 n++;
                 ids.add(r.id());
-                if (reseau == null) {
-                    rappels.retirer(r);
-                }
+                rappels.retirer(r);
             }
         }
-        if (reseau == null) {
-            for (String id : ids) {
-                plugin.getLogger().warning("Le rappel « " + id + " » n'a plus de configuration : ses rappels en attente sont supprimés.");
-                base.async(() -> base.supprimerId(id)).exceptionally(e -> {
-                    erreur("Suppression des rappels « " + id + " » impossible", e);
-                    return null;
-                });
-            }
+        for (String id : ids) {
+            plugin.getLogger().warning("Le rappel « " + id + " » n'a plus de configuration : ses rappels en attente sont supprimés.");
+            base.async(() -> base.supprimerId(id)).exceptionally(e -> {
+                erreur("Suppression des rappels « " + id + " » impossible", e);
+                return null;
+            });
         }
         return n;
     }
@@ -261,9 +244,6 @@ final class Moteur implements Listener {
             montrer(joueur, def, false);
         }
         rappels.remplacer(r, r.repete() ? r.principalPasse(prochaine) : null);
-        if (reseau != null) {
-            reseau.fire(r.joueur(), r.id());
-        }
     }
 
     private void reclamerRepetition(Rappel r, Definition def, long maintenant) {
@@ -285,28 +265,19 @@ final class Moteur implements Listener {
                     montrer(joueur, def, true);
                 }
                 rappels.remplacer(r, derniere ? null : r.repetitionFaite(prochaine));
-                if (reseau != null) {
-                    reseau.changed(r.joueur(), r.id());
-                }
             } else {
                 relire(r);
             }
         }));
     }
 
-    /** Pseudo pour la commande : en ligne ici, sinon celui de la programmation, sinon en ligne ailleurs, sinon le dernier connu. */
+    /** Pseudo pour la commande : en ligne ici, sinon celui de la programmation, sinon le dernier connu. */
     private String pseudo(Rappel r, Player joueur) {
         if (joueur != null) {
             return joueur.getName();
         }
         if (r.pseudo() != null) {
             return r.pseudo();
-        }
-        if (reseau != null) {
-            String ailleurs = reseau.pseudoEnLigne(r.joueur()).orElse(null);
-            if (ailleurs != null) {
-                return ailleurs;
-            }
         }
         String connu = Bukkit.getOfflinePlayer(r.joueur()).getName();
         if (connu == null) {
@@ -355,47 +326,12 @@ final class Moteur implements Listener {
         }));
     }
 
-    /** Prévient les autres serveurs que tous les rappels ont changé. */
-    void annoncerRelecture() {
-        if (reseau != null) {
-            reseau.reload();
-        }
-    }
-
     /** Relit tous les rappels de la base. */
     CompletableFuture<Void> toutRelire() {
         return base.async(base::charger).thenAccept(charges -> surFilPrincipal(() -> {
             rappels.remplacerTout(charges);
-            if (reseau == null) {
-                retirerOrphelins();
-            }
+            retirerOrphelins();
         }));
-    }
-
-    // ------------------------------------------------------------------ réseau
-
-    private void message(JsonObject m) {
-        try {
-            switch (m.get("type").getAsString()) {
-                case "changed" -> relire(UUID.fromString(m.get("uuid").getAsString()), m.get("id").getAsString(), null);
-                case "reload" -> toutRelire();
-                case "fire" -> {
-                    UUID joueur = UUID.fromString(m.get("uuid").getAsString());
-                    String id = m.get("id").getAsString();
-                    relire(joueur, id, null);
-                    // déclenché par un autre serveur : montré ici si le joueur y est
-                    Player p = Bukkit.getPlayer(joueur);
-                    Definition def = plugin.definitions().get(id);
-                    if (p != null && def != null) {
-                        montrer(p, def, false);
-                    }
-                }
-                default -> {
-                }
-            }
-        } catch (RuntimeException e) {
-            plugin.getLogger().fine("Message du réseau ignoré : " + e);
-        }
     }
 
     // ------------------------------------------------------------------ programmation
@@ -418,20 +354,14 @@ final class Moteur implements Listener {
                 surFilPrincipal(() -> plugin.textes().envoyer(demandeur, "reminders_unavailable"));
                 return;
             }
-            NetBus.Found cible;
-            try {
-                cible = resoudre(saisie);
-            } catch (SQLException e) {
-                erreur("Table des comptes illisible", e);
-                cible = null;
-            }
+            Found cible = resoudre(saisie);
             if (cible == null) {
-                surFilPrincipal(() -> plugin.textes().envoyer(demandeur, reseau != null ? "player_not_found" : "player_not_found_local", "%player%", saisie));
+                surFilPrincipal(() -> plugin.textes().envoyer(demandeur, "player_not_found_local", "%player%", saisie));
                 return;
             }
             Rappel nouveau = new Rappel(cible.uuid(), cible.name(), id, System.currentTimeMillis() + def.delaiMs(), false,
                     def.repete(), def.intervalleMs(), def.repetitionsMax(), 0, 0L);
-            NetBus.Found trouve = cible;
+            Found trouve = cible;
             base.async(() -> {
                 base.ecrire(nouveau);
                 return null;
@@ -442,38 +372,27 @@ final class Moteur implements Listener {
                     return;
                 }
                 rappels.mettre(nouveau);
-                if (reseau != null) {
-                    reseau.changed(nouveau.joueur(), nouveau.id());
-                    plugin.textes().envoyer(demandeur, "scheduled_network", "%id%", id, "%player%", trouve.name());
-                } else if (!console) {
+                if (!console) {
                     plugin.textes().envoyer(demandeur, "scheduled", "%id%", id, "%player%", trouve.name());
                 }
             }));
         });
     }
 
+    /** Joueur visé : son UUID (hors ligne) et son pseudo avec sa casse. */
+    private record Found(UUID uuid, String name) {
+    }
+
     /**
-     * Joueur visé : connecté sur le réseau, sinon compte de la table des comptes, sinon joueur connu de ce serveur. L'UUID
-     * est celui du réseau (hors ligne), jamais celui d'une recherche Mojang. Hors du fil principal.
+     * Joueur visé : joueur connu de ce serveur. L'UUID est celui d'un joueur hors ligne, jamais celui d'une recherche
+     * Mojang. Hors du fil principal.
      */
-    private NetBus.Found resoudre(String saisie) throws SQLException {
-        if (reseau != null) {
-            var enLigne = reseau.trouver(saisie);
-            if (enLigne.isPresent()) {
-                return enLigne.get();
-            }
-            if (!reseau.tableComptes().isBlank()) {
-                String pseudo = base.async(() -> base.pseudoCompte(reseau.tableComptes(), saisie.toLowerCase(Locale.ROOT))).join();
-                if (pseudo != null) {
-                    return new NetBus.Found(Coupures.uuidHorsLigne(pseudo), pseudo);
-                }
-            }
-        }
+    private Found resoudre(String saisie) {
         OfflinePlayer joueur = Bukkit.getOfflinePlayer(saisie);
         if (joueur.getName() == null) {
             return null;
         }
-        return new NetBus.Found(joueur.getUniqueId(), joueur.getName());
+        return new Found(joueur.getUniqueId(), joueur.getName());
     }
 
     // ------------------------------------------------------------------ outils

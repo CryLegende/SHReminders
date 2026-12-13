@@ -26,7 +26,6 @@ public final class SHReminders extends JavaPlugin {
     private volatile Affichage.Temps tempsTitre = new Affichage.Temps(10, 70, 20);
     // Sections lues au démarrage seulement : un reload qui les change le signale
     private Map<String, Object> baseAuDemarrage = Map.of();
-    private Map<String, Object> reseauAuDemarrage = Map.of();
     private Map<String, Object> preferencesAuDemarrage = Map.of();
 
     private Base base;
@@ -52,7 +51,6 @@ public final class SHReminders extends JavaPlugin {
         }
         appliquer();
         baseAuDemarrage = section("base-de-donnees");
-        reseauAuDemarrage = section("reseau");
         preferencesAuDemarrage = section("preferences");
 
         try {
@@ -62,21 +60,6 @@ public final class SHReminders extends JavaPlugin {
             getServer().getPluginManager().disablePlugin(this);
             return;
         }
-        Reseau reseau = null;
-        if (config.getBoolean("reseau.actif", true) && getServer().getPluginManager().isPluginEnabled("SHNetwork")) {
-            try {
-                reseau = Reseau.ouvrir(config.getString("reseau.canal", "shreminders"), config.getString("reseau.table-comptes", ""));
-                getLogger().info("SHNetwork détecté : rappels partagés, chaque rappel déclenché une seule fois pour tout le réseau.");
-            } catch (RuntimeException | LinkageError e) {
-                // sans cela, chaque serveur lancerait les commandes de ses propres rappels
-                getLogger().log(Level.SEVERE, "SHNetwork présent mais mode réseau inutilisable, plugin arrêté.", e);
-                base.fermer(1);
-                base = null;
-                getServer().getPluginManager().disablePlugin(this);
-                return;
-            }
-        }
-
         coupures = new Coupures(base);
         int relecture = Math.max(5, config.getInt("preferences.relecture-secondes", 30));
         relectureCoupures = Bukkit.getScheduler().runTaskTimerAsynchronously(this, () -> coupures.relire().exceptionally(e -> {
@@ -84,7 +67,7 @@ public final class SHReminders extends JavaPlugin {
             return null;
         }), 20L, relecture * 20L);
 
-        moteur = new Moteur(this, base, reseau);
+        moteur = new Moteur(this, base);
         getServer().getPluginManager().registerEvents(moteur, this);
         PluginCommand commande = getCommand("shreminders");
         Commande executeur = new Commande(this);
@@ -157,11 +140,11 @@ public final class SHReminders extends JavaPlugin {
         if (moteur.charge()) {
             int orphelins = moteur.retirerOrphelins();
             if (orphelins > 0) {
-                textes.envoyer(a, moteur.enReseau() ? "reload_orphans_network" : "reload_orphans_local", "%count%", String.valueOf(orphelins));
+                textes.envoyer(a, "reload_orphans_local", "%count%", String.valueOf(orphelins));
             }
             moteur.rappels().refaireFile();
         }
-        if (!baseAuDemarrage.equals(section("base-de-donnees")) || !reseauAuDemarrage.equals(section("reseau"))) {
+        if (!baseAuDemarrage.equals(section("base-de-donnees"))) {
             textes.envoyer(a, "reload_restart");
         }
         if (!preferencesAuDemarrage.equals(section("preferences"))) {
@@ -184,7 +167,6 @@ public final class SHReminders extends JavaPlugin {
                 moteur.surFilPrincipal(() -> textes.envoyer(a, "import_none"));
                 return;
             }
-            moteur.annoncerRelecture();
             moteur.toutRelire().whenComplete((ok, e) -> moteur.surFilPrincipal(() -> textes.envoyer(a, "import_success",
                     "%IMPORTED%", String.valueOf(compte[0]), "%PRESENT%", String.valueOf(compte[1]))));
         });

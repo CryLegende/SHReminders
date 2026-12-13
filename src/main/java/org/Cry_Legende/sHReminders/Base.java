@@ -340,18 +340,6 @@ final class Base {
         return cles;
     }
 
-    /** Pseudo avec sa casse d'un compte de la table des comptes du réseau (colonnes name et display_name), ou null. */
-    String pseudoCompte(String table, String pseudoMinuscule) throws SQLException {
-        String t = table(table);
-        try (Connection c = pool.getConnection();
-             PreparedStatement ps = c.prepareStatement("SELECT display_name FROM " + t + " WHERE name = ?")) {
-            ps.setString(1, pseudoMinuscule);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getString(1) : null;
-            }
-        }
-    }
-
     // ------------------------------------------------------------------ groupes coupés
 
     /** « uuid:groupe » de tous les groupes coupés. */

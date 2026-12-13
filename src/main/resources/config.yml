@@ -15,8 +15,8 @@
 #                                            Sans groupe : les groupes coupés par le joueur. Avec : les coupe ou les rétablit.
 #   /shreminders reload                      Relit config.yml et messages.yml. Un fichier illisible annule le rechargement.
 #                                            Les rappels en attente dont l'identifiant a disparu de la section rappels sont
-#                                            supprimés (en réseau : ignorés par ce serveur). Les sections base-de-donnees,
-#                                            reseau et preferences demandent un redémarrage.
+#                                            supprimés. Les sections base-de-donnees et preferences demandent un
+#                                            redémarrage.
 #   /shreminders import                      Reprend dans la base les rappels d'un fichier reminders.yml du dossier du plugin.
 #
 # Permissions :
@@ -49,21 +49,6 @@ base-de-donnees:
 # Groupes coupés : la table est relue en entier à cet intervalle, en secondes. Demande un redémarrage.
 preferences:
   relecture-secondes: 30
-
-# Plusieurs serveurs de jeu sur la même base, avec SHNetwork. Sans SHNetwork, ou avec actif: false, les rappels sont ceux
-# de ce serveur seul. Avec SHNetwork :
-#   - chaque rappel échu est réclamé en base par tous les serveurs, un seul y parvient : lui seul lance la commande
-#     console, et le serveur où se trouve le joueur lui montre le rappel ;
-#   - une répétition n'est réclamée que par le serveur où se trouve le joueur ;
-#   - un serveur qui ne connaît pas un rappel dans sa section rappels l'ignore sans le supprimer.
-# Tous les serveurs doivent avoir les mêmes rappels. Demande un redémarrage.
-reseau:
-  actif: true
-  # Canal du bus SHNetwork
-  canal: shreminders
-  # Table des comptes du réseau (colonnes name en minuscules et display_name) : retrouve un joueur par son pseudo même
-  # s'il n'est jamais venu sur ce serveur. Vide : joueurs connectés au réseau ou déjà venus ici seulement.
-  table-comptes: ""
 
 # Durée d'affichage du titre et du sous-titre des rappels, en ticks (20 = 1 s)
 titre:
