@@ -67,6 +67,12 @@ plugins/SHReminders/
 
 `config.yml` décrit chaque option en tête de fichier. Les tables sont décrites dans <a href="sql/schema.sql">sql/schema.sql</a> ; le plugin les crée si elles manquent.
 
+## Clic et rappels réunis
+
+Le message d'un rappel s'ouvre d'un clic (`clic:` par rappel : `/vote`, `/kits`). Deux rappels d'un même groupe tombés
+à moins de `regroupement.fenetre-minutes` l'un de l'autre n'en font qu'un (texte de `regroupement.groupes.<groupe>`,
+avec `%count%`) : un seul titre, un seul message, un seul son. Les commandes console partent toujours une par rappel.
+
 ## Rappels coupés par les joueurs
 
 Un rappel peut porter un `groupe` (par exemple `vote` sur tous les rappels de vote). Un joueur qui a coupé un groupe ne voit plus en jeu les rappels de ce groupe : ni titre, ni message, ni barre d'action, ni son. La commande console du rappel est lancée quand même : un message privé Discord, par exemple, garde son propre réglage.

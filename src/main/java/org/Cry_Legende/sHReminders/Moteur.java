@@ -11,6 +11,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
@@ -46,10 +47,12 @@ final class Moteur implements Listener {
     private volatile boolean ferme;
     private volatile long dernierAvertissement;
     private BukkitTask horloge;
+    private final Regroupement regroupement;
 
     Moteur(SHReminders plugin, Base base) {
         this.plugin = plugin;
         this.base = base;
+        this.regroupement = new Regroupement(plugin);
     }
 
     Rappels rappels() {
@@ -215,6 +218,11 @@ final class Moteur implements Listener {
         surFilPrincipal(() -> rappels.reveiller(joueur, System.currentTimeMillis()));
     }
 
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void depart(PlayerQuitEvent event) {
+        regroupement.oublier(event.getPlayer().getUniqueId());
+    }
+
     private void reclamerPrincipal(Rappel r, Definition def, long maintenant) {
         long prochaine = r.repete() ? maintenant + r.intervalleMs() : 0L;
         // à l'arrêt, une réclamation pas encore partie attend le prochain démarrage plutôt que d'être perdue
@@ -240,10 +248,10 @@ final class Moteur implements Listener {
         if (!def.commande().isEmpty() && pseudo != null) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Textes.couleurs(def.commande()).replace("%player%", pseudo));
         }
+        rappels.remplacer(r, r.repete() ? r.principalPasse(prochaine) : null);
         if (joueur != null) {
             montrer(joueur, def, false);
         }
-        rappels.remplacer(r, r.repete() ? r.principalPasse(prochaine) : null);
     }
 
     private void reclamerRepetition(Rappel r, Definition def, long maintenant) {
@@ -258,13 +266,13 @@ final class Moteur implements Listener {
                 rappels.reporter(r, System.currentTimeMillis() + REESSAI_MS);
             } else if (gagne) {
                 Player joueur = Bukkit.getPlayer(r.joueur());
+                rappels.remplacer(r, derniere ? null : r.repetitionFaite(prochaine));
                 if (joueur != null) {
                     if (!def.commandeRepetition().isEmpty()) {
                         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Textes.couleurs(def.commandeRepetition()).replace("%player%", joueur.getName()));
                     }
                     montrer(joueur, def, true);
                 }
-                rappels.remplacer(r, derniere ? null : r.repetitionFaite(prochaine));
             } else {
                 relire(r);
             }
@@ -292,7 +300,7 @@ final class Moteur implements Listener {
         if (coupures != null && coupures.coupe(joueur.getUniqueId(), def.groupe())) {
             return;
         }
-        Affichage.montrer(joueur, repetition ? def.afficheRepetition() : def.affiche(), plugin.tempsTitre());
+        regroupement.montrer(joueur, def, repetition, rappels.duJoueur(joueur.getUniqueId()));
     }
 
     /** Relit un rappel en base et remplace la copie en mémoire, si elle n'a pas changé entre-temps. */

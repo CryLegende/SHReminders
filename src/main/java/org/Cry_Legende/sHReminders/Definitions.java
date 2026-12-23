@@ -21,7 +21,8 @@ final class Definitions {
     static final Pattern GROUPE = Pattern.compile("[a-z0-9_-]{1,32}");
 
     /** Ce que voit et entend le joueur : un champ vide n'est pas montré, un son null n'est pas joué. */
-    record Affiche(String titre, String sousTitre, String message, String barreAction, Sound son, float volume, float hauteur) {
+    record Affiche(String titre, String sousTitre, String message, String barreAction, String clic, Sound son, float volume,
+                   float hauteur) {
     }
 
     /** Un rappel de config.yml. */
@@ -92,18 +93,20 @@ final class Definitions {
         boolean repete = r != null && booleen(r, "active", false);
         long intervalle = repete ? entier(r, "intervalle-minutes", 5) * 60_000L : 0L;
         int max = repete ? entier(r, "nombre", -1) : 0;
+        Affiche principale = affiche(id, s, journal, "");
         return new Definition(id,
                 entier(s, "delai-minutes", 90) * 60_000L,
                 texte(s, "commande"),
-                affiche(id, s, journal),
+                principale,
                 texte(s, "placeholder"),
                 groupe,
                 repete, intervalle, max,
                 r == null ? "" : texte(r, "commande"),
-                r == null ? new Affiche("", "", "", "", null, 1f, 1f) : affiche(id + " (répétition)", r, journal));
+                r == null ? new Affiche("", "", "", "", "", null, 1f, 1f) : affiche(id + " (répétition)", r, journal, principale.clic()));
     }
 
-    private static Affiche affiche(String nom, ConfigurationSection s, Logger journal) {
+    /** « clic » absent d'une répétition : celui du rappel principal. */
+    private static Affiche affiche(String nom, ConfigurationSection s, Logger journal, String clicParDefaut) {
         String brut = texte(s, "son");
         Sound son = null;
         if (!sansSon(brut)) {
@@ -113,7 +116,7 @@ final class Definitions {
             }
         }
         return new Affiche(texte(s, "titre"), texte(s, "sous-titre"), texte(s, "message"), texte(s, "barre-action"),
-                son, (float) decimal(s, "son-volume", 1.0), (float) decimal(s, "son-hauteur", 1.0));
+                texte(s, "clic").isEmpty() ? clicParDefaut : texte(s, "clic"), son, (float) decimal(s, "son-volume", 1.0), (float) decimal(s, "son-hauteur", 1.0));
     }
 
     /** Son vide ou none : le rappel part sans son. */

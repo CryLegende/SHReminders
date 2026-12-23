@@ -63,3 +63,6 @@ import_success: "&7&l« &a&lSH &8&l» &a%IMPORTED%&7 rappels repris dans la base
 
 # /shreminders import : base injoignable.
 import_error: "&7&l« &c&lSH &8&l» &7Importation &céchouée&7, voir la console."
+
+# Survol d'un message de rappel qui s'ouvre d'un clic (clic: dans config.yml). %command% : la commande. Vide : aucun.
+click_hover: "&7Cliquez pour lancer &e%command%"

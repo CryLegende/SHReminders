@@ -37,6 +37,12 @@ final class Rappels {
         return siens == null ? null : siens.get(id);
     }
 
+    /** Les rappels en attente du joueur (vue vivante, à ne pas modifier). */
+    java.util.Collection<Rappel> duJoueur(UUID joueur) {
+        Map<String, Rappel> siens = parJoueur.get(joueur);
+        return siens == null ? List.of() : siens.values();
+    }
+
     /** Copie de tous les rappels. */
     List<Rappel> tous() {
         List<Rappel> tous = new ArrayList<>(nombre);

@@ -70,6 +70,22 @@ placeholder-textes:
   # Toutes les répétitions faites
   repetitions-finies: "none"
 
+# Deux rappels d'un même groupe qui tombent presque en même temps (deux votes au même délai) n'en font qu'un : un seul
+# titre, un seul message, un seul son. Le premier attend le suivant, jamais plus que la fenêtre. Les commandes console
+# (messages Discord) partent toujours une par rappel.
+regroupement:
+  # Écart, en minutes, en dessous duquel deux rappels sont réunis. 0 : jamais.
+  fenetre-minutes: 2
+  # Ce que montre le rappel réuni, par groupe. %count% : le nombre de rappels réunis. Un groupe absent n'est pas réuni.
+  groupes:
+    vote:
+      titre: "&r"
+      sous-titre: "&7&l« &a&l%count% votes &adisponibles &8&l»"
+      message: "&7&l« &a&lSH &8&l» &a&l%count% votes &7sont disponibles, faites &f/vote &7pour voter."
+      barre-action: "&7&l« &a&l%count% votes &adisponibles &8&l»"
+      # Commande lancée d'un clic sur le message (vide : celle du premier rappel).
+      clic: "/vote"
+
 # Les rappels, par identifiant (celui de /shreminders schedule). Un identifiant de vote doit être le nom du site de vote
 # sur le site web. Codes couleur & dans les textes ; un texte vide n'est pas montré.
 #   delai-minutes        Délai avant le rappel principal.
@@ -81,6 +97,8 @@ placeholder-textes:
 #                        none : aucun son.
 #   son-volume           Volume du son.
 #   son-hauteur          Hauteur du son.
+#   clic                 Commande lancée quand le joueur clique sur le message (/vote, /kits) ; vide : pas de clic. Une
+#                        répétition sans « clic » prend celui du rappel.
 #   placeholder          Nom court du placeholder %shreminders_next_<nom>%.
 #   groupe               Groupe que le joueur peut couper : il ne voit plus le rappel en jeu, la commande part quand même
 #                        (minuscules, chiffres, - et _, 32 caractères au plus).
@@ -93,6 +111,7 @@ placeholder-textes:
 rappels:
   "Vote":
     delai-minutes: 180
+    clic: "/vote"
     commande: ""
     titre: "&r"
     sous-titre: "&7&l« &a&lVote &adisponible &8&l»"
@@ -118,6 +137,7 @@ rappels:
 
   "Kit Quotidien":
     delai-minutes: 1440
+    clic: "/kits"
     titre: "&r"
     message: "&7&l« &a&lSH &8&l» &7Votre &fKit &9&lQuotidien &7est de nouveau disponible !"
     barre-action: "&7&l« &9&k!!!&r &8&l» &7Votre &fKit &9&lQuotidien &7est disponible ! &7&l« &9&k!!!&r &8&l»"

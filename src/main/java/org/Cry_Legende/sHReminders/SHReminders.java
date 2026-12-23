@@ -24,6 +24,7 @@ public final class SHReminders extends JavaPlugin {
     private volatile Textes textes;
     private volatile Definitions definitions = Definitions.vide();
     private volatile Affichage.Temps tempsTitre = new Affichage.Temps(10, 70, 20);
+    private volatile Regroupement.Reglage regroupement = Regroupement.Reglage.VIDE;
     // Sections lues au démarrage seulement : un reload qui les change le signale
     private Map<String, Object> baseAuDemarrage = Map.of();
     private Map<String, Object> preferencesAuDemarrage = Map.of();
@@ -37,7 +38,7 @@ public final class SHReminders extends JavaPlugin {
     public void onEnable() {
         declarerPermissions();
         try {
-            config = ConfigFiles.read(this, "config.yml", "rappels");
+            config = ConfigFiles.read(this, "config.yml", "rappels", "regroupement.groupes");
         } catch (ConfigFiles.ReadError e) {
             getLogger().severe(e.file() + " illisible, plugin arrêté : " + e.detail());
             getServer().getPluginManager().disablePlugin(this);
@@ -107,6 +108,7 @@ public final class SHReminders extends JavaPlugin {
     /** Lit les rappels et la durée du titre de la configuration en cours. */
     private void appliquer() {
         definitions = Definitions.lire(config.getConfigurationSection("rappels"), getLogger());
+        regroupement = Regroupement.Reglage.lire(config.getConfigurationSection("regroupement"));
         tempsTitre = new Affichage.Temps(config.getInt("titre.fondu-entree-ticks"), config.getInt("titre.duree-ticks"),
                 config.getInt("titre.fondu-sortie-ticks"));
     }
@@ -125,7 +127,7 @@ public final class SHReminders extends JavaPlugin {
         YamlConfiguration nouvelleConfig;
         YamlConfiguration nouveauxMessages;
         try {
-            nouvelleConfig = ConfigFiles.read(this, "config.yml", "rappels");
+            nouvelleConfig = ConfigFiles.read(this, "config.yml", "rappels", "regroupement.groupes");
             nouveauxMessages = ConfigFiles.read(this, "messages.yml");
         } catch (ConfigFiles.ReadError e) {
             getLogger().severe("Rechargement annulé, " + e.file() + " illisible : " + e.detail());
@@ -188,6 +190,10 @@ public final class SHReminders extends JavaPlugin {
 
     Affichage.Temps tempsTitre() {
         return tempsTitre;
+    }
+
+    Regroupement.Reglage regroupement() {
+        return regroupement;
     }
 
     Coupures coupures() {
