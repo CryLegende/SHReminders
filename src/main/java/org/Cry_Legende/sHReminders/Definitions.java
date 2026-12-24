@@ -20,6 +20,8 @@ final class Definitions {
 
     /** Groupe d'un rappel : lettres minuscules, chiffres, tiret et tiret bas, 32 caractères au plus. */
     static final Pattern GROUPE = Pattern.compile("[a-z0-9_-]{1,32}");
+    /** Délai d'un rappel qui n'en écrit pas. */
+    private static final int DELAI_MINUTES = 90;
 
     /** Ce que voit et entend le joueur : un champ vide n'est pas montré, un son null n'est pas joué. */
     record Affiche(String titre, String sousTitre, String message, String barreAction, String clic, Sound son, float volume,
@@ -90,13 +92,17 @@ final class Definitions {
         if (!groupe.isEmpty() && !GROUPE.matcher(groupe).matches()) {
             journal.warning("Rappel « " + id + " » : groupe « " + groupe + " » invalide (minuscules, chiffres, - et _, 32 caractères au plus).");
         }
+        if (!(s.get("delai-minutes") instanceof Number)) {
+            // le délai d'un kit : un texte (« 2 jours ») le rouvrirait bien trop tôt sans que personne le sache
+            journal.warning("Rappel « " + id + " » : delai-minutes absent ou pas un nombre, " + DELAI_MINUTES + " minutes utilisées.");
+        }
         ConfigurationSection r = s.getConfigurationSection("repetition");
         boolean repete = r != null && booleen(r, "active", false);
         long intervalle = repete ? entier(r, "intervalle-minutes", 5) * 60_000L : 0L;
         int max = repete ? entier(r, "nombre", -1) : 0;
         Affiche principale = affiche(id, s, journal, "");
         return new Definition(id,
-                entier(s, "delai-minutes", 90) * 60_000L,
+                entier(s, "delai-minutes", DELAI_MINUTES) * 60_000L,
                 texte(s, "commande"),
                 principale,
                 texte(s, "placeholder"),

@@ -86,4 +86,17 @@ class DefinitionsTest {
         assertTrue(Definitions.sansSon(" none "));
         assertTrue(Definitions.sansSon(""));
     }
+
+    @Test
+    void unDelaiMalEcritSeDit() throws Exception {
+        YamlConfiguration c = new YamlConfiguration();
+        c.loadFromString("Kit:\n  delai-minutes: \"2 jours\"\n  placeholder: kit\n");
+        java.util.List<String> avis = new java.util.ArrayList<>();
+        Logger journal = Logger.getAnonymousLogger();
+        journal.setUseParentHandlers(false);
+        journal.setFilter(ligne -> avis.add(ligne.getMessage()));
+        assertEquals(90 * 60_000L, Definitions.lire(c, journal).get("Kit").delaiMs());
+        assertEquals(1, avis.size(), avis.toString());
+        assertTrue(avis.getFirst().contains("delai-minutes"));
+    }
 }
