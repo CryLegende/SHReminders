@@ -25,6 +25,7 @@ public final class SHReminders extends JavaPlugin {
     private volatile Definitions definitions = Definitions.vide();
     private volatile Affichage.Temps tempsTitre = new Affichage.Temps(10, 70, 20);
     private volatile Regroupement.Reglage regroupement = Regroupement.Reglage.VIDE;
+    private volatile Absence absence = Absence.ETEINTE;
     // Sections lues au démarrage seulement : un reload qui les change le signale
     private Map<String, Object> baseAuDemarrage = Map.of();
     private Map<String, Object> preferencesAuDemarrage = Map.of();
@@ -109,6 +110,7 @@ public final class SHReminders extends JavaPlugin {
     private void appliquer() {
         definitions = Definitions.lire(config.getConfigurationSection("rappels"), getLogger());
         regroupement = Regroupement.Reglage.lire(config.getConfigurationSection("regroupement"));
+        absence = Absence.lire(config.getString("absence.clic", "/kits"), config.getInt("absence.jours", 3));
         tempsTitre = new Affichage.Temps(config.getInt("titre.fondu-entree-ticks"), config.getInt("titre.duree-ticks"),
                 config.getInt("titre.fondu-sortie-ticks"));
     }
@@ -194,6 +196,10 @@ public final class SHReminders extends JavaPlugin {
 
     Regroupement.Reglage regroupement() {
         return regroupement;
+    }
+
+    Absence absence() {
+        return absence;
     }
 
     Coupures coupures() {

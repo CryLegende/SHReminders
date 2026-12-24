@@ -11,6 +11,7 @@ import java.util.UUID;
 /**
  * %shreminders_next_&lt;nom&gt;% : temps restant avant le rappel du joueur dont le placeholder vaut &lt;nom&gt;.
  * %shreminders_notifications_&lt;groupe&gt;% : le joueur voit-il en jeu les rappels de ce groupe ?
+ * %shreminders_absence% : les kits redevenus disponibles pendant son absence, dit une fois (vide s'il n'y en a pas).
  * <p>
  * Appelé depuis n'importe quel fil : ne lit que les rappels du joueur et des copies immuables.
  */
@@ -48,6 +49,9 @@ final class Placeholders extends PlaceholderExpansion {
             return "none";
         }
         UUID uuid = joueur.getUniqueId();
+        if (params.equals("absence")) {
+            return plugin.moteur().absence(uuid);
+        }
         if (params.startsWith("notifications_")) {
             Coupures coupures = plugin.coupures();
             boolean voit = coupures == null || !coupures.coupe(uuid, params.substring("notifications_".length()));

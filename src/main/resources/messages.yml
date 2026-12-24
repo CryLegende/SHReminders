@@ -45,6 +45,10 @@ notifications_muted: "&7&l« &a&lSH &8&l» &7Rappels &e%group% &7coupés en jeu 
 notifications_unmuted: "&7&l« &a&lSH &8&l» &7Rappels &e%group% &7rétablis en jeu pour &a%player%&7."
 notifications_error: "&7&l« &c&lSH &8&l» &7La base des rappels &cne répond pas&7, rien n'a été changé."
 
+# %shreminders_absence% : un seul rappel manqué (%kit% = son identifiant), ou plusieurs (%count%).
+absence_un: "&7Votre &f%kit% &7est de nouveau disponible"
+absence: "&f%count% kits &7sont de nouveau disponibles"
+
 # %shreminders_next_<id>% : temps restant, chaque unité non nulle suivie de son abréviation (ex. 2h 5min 3s)
 countdown_days: "j"
 countdown_hours: "h"

@@ -48,6 +48,8 @@ final class Moteur implements Listener {
     private volatile long dernierAvertissement;
     private BukkitTask horloge;
     private final Regroupement regroupement;
+    /** Ligne « pendant votre absence » déjà lue, gardée jusqu'au départ du joueur. */
+    private final java.util.Map<UUID, String> absencesDites = new ConcurrentHashMap<>();
 
     Moteur(SHReminders plugin, Base base) {
         this.plugin = plugin;
@@ -93,6 +95,9 @@ final class Moteur implements Listener {
                 surFilPrincipal(() -> {
                     rappels.remplacerTout(charges);
                     retirerOrphelins();
+                    // les rappels manqués devenus trop vieux ne seront jamais dits
+                    long limite = System.currentTimeMillis() - plugin.absence().ageMs();
+                    oublierManques(rappels.tous().stream().filter(r -> Absence.manque(r) && r.echeance() < limite).toList());
                     plugin.getLogger().info(charges.size() + " rappels en attente chargés (" + base.tableRappels() + ").");
                     applique.complete(null);
                 });
@@ -221,12 +226,15 @@ final class Moteur implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void depart(PlayerQuitEvent event) {
         regroupement.oublier(event.getPlayer().getUniqueId());
+        absencesDites.remove(event.getPlayer().getUniqueId());
     }
 
     private void reclamerPrincipal(Rappel r, Definition def, long maintenant) {
         long prochaine = r.repete() ? maintenant + r.intervalleMs() : 0L;
+        // joueur absent : la ligne du rappel reste en base, passée, pour être dite à sa connexion
+        boolean garder = plugin.absence().concerne(def) && Bukkit.getPlayer(r.joueur()) == null;
         // à l'arrêt, une réclamation pas encore partie attend le prochain démarrage plutôt que d'être perdue
-        base.async(() -> ferme ? null : base.reclamerPrincipal(r, prochaine)).whenComplete((gagne, erreur) -> surFilPrincipal(() -> {
+        base.async(() -> ferme ? null : garder ? base.garder(r) : base.reclamerPrincipal(r, prochaine)).whenComplete((gagne, erreur) -> surFilPrincipal(() -> {
             if (gagne == null && erreur == null) {
                 return;
             }
@@ -234,7 +242,7 @@ final class Moteur implements Listener {
                 erreur("Déclenchement d'un rappel impossible", erreur);
                 rappels.reporter(r, System.currentTimeMillis() + REESSAI_MS);
             } else if (gagne) {
-                principalGagne(r, def, prochaine);
+                principalGagne(r, def, prochaine, garder);
             } else {
                 // reprogrammé entre-temps : on relit
                 relire(r);
@@ -242,16 +250,62 @@ final class Moteur implements Listener {
         }));
     }
 
-    private void principalGagne(Rappel r, Definition def, long prochaine) {
+    private void principalGagne(Rappel r, Definition def, long prochaine, boolean garde) {
         Player joueur = Bukkit.getPlayer(r.joueur());
         String pseudo = pseudo(r, joueur);
         if (!def.commande().isEmpty() && pseudo != null) {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Textes.couleurs(def.commande()).replace("%player%", pseudo));
         }
-        rappels.remplacer(r, r.repete() ? r.principalPasse(prochaine) : null);
+        Rappel passe = r.repete() || garde ? r.principalPasse(prochaine) : null;
+        rappels.remplacer(r, passe);
         if (joueur != null) {
             montrer(joueur, def, false);
+            // revenu entre-temps : il vient de le voir
+            if (garde && passe != null) {
+                oublierManques(java.util.List.of(passe));
+            }
         }
+    }
+
+    /**
+     * La ligne « pendant votre absence » du joueur (vide : rien). Dite une fois : la première lecture retire les rappels
+     * manqués de la base, la ligne reste la même jusqu'à son départ.
+     */
+    String absence(UUID joueur) {
+        String dite = absencesDites.get(joueur);
+        if (dite != null) {
+            return dite;
+        }
+        if (!Bukkit.isPrimaryThread() || !charge() || Bukkit.getPlayer(joueur) == null) {
+            return "";
+        }
+        List<Rappel> manques = rappels.duJoueur(joueur).stream().filter(Absence::manque).toList();
+        if (manques.isEmpty()) {
+            return "";
+        }
+        List<String> noms = plugin.absence().aDire(manques, plugin.definitions()::get, System.currentTimeMillis());
+        oublierManques(manques);
+        if (noms.isEmpty()) {
+            return "";
+        }
+        String texte = Textes.couleurs(noms.size() == 1 ? plugin.textes().texte("absence_un", "%kit%", noms.get(0))
+                : plugin.textes().texte("absence", "%count%", String.valueOf(noms.size())));
+        absencesDites.put(joueur, texte);
+        return texte;
+    }
+
+    /** Retire des rappels manqués, en mémoire et en base ; un rappel reprogrammé entre-temps n'est pas touché. */
+    private void oublierManques(List<Rappel> manques) {
+        manques.forEach(rappels::retirer);
+        base.async(() -> {
+            for (Rappel r : manques) {
+                base.oublierManque(r);
+            }
+            return null;
+        }).exceptionally(e -> {
+            erreur("Suppression d'un rappel déjà dit impossible", e);
+            return null;
+        });
     }
 
     private void reclamerRepetition(Rappel r, Definition def, long maintenant) {

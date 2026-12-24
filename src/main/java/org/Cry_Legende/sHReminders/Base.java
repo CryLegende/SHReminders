@@ -260,6 +260,30 @@ final class Base {
         }
     }
 
+    /** Comme le rappel principal, mais la ligne reste, « passée » et sans répétition : le joueur était absent. */
+    boolean garder(Rappel vu) throws SQLException {
+        try (Connection c = pool.getConnection();
+             PreparedStatement ps = c.prepareStatement("UPDATE " + tableRappels + " SET main_triggered = 1 "
+                     + "WHERE uuid = ? AND reminder_id = ? AND main_triggered = 0 AND main_trigger_time = ?")) {
+            ps.setString(1, vu.joueur().toString());
+            ps.setString(2, vu.id());
+            ps.setLong(3, vu.echeance());
+            return ps.executeUpdate() == 1;
+        }
+    }
+
+    /** Supprime un rappel gardé pour une absence ; reprogrammé entre-temps, il n'est plus « passé » et reste. */
+    void oublierManque(Rappel vu) throws SQLException {
+        try (Connection c = pool.getConnection();
+             PreparedStatement ps = c.prepareStatement("DELETE FROM " + tableRappels
+                     + " WHERE uuid = ? AND reminder_id = ? AND main_triggered = 1 AND repeat_enabled = 0 AND main_trigger_time = ?")) {
+            ps.setString(1, vu.joueur().toString());
+            ps.setString(2, vu.id());
+            ps.setLong(3, vu.echeance());
+            ps.executeUpdate();
+        }
+    }
+
     /**
      * Réclame la répétition telle qu'elle a été lue (même numéro, même heure). Vrai pour un seul serveur. La dernière
      * supprime la ligne ; sinon le compteur monte et la suivante est fixée à {@code prochaine}.

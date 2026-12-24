@@ -53,6 +53,7 @@ Les rappels en attente sont dans une table MariaDB. Le planificateur ne regarde 
 | Placeholder | Rend |
 |---|---|
 | `%shreminders_next_<nom>%` | Temps restant avant le rappel du joueur dont la clé `placeholder` vaut `<nom>` (sinon son identifiant en minuscules sans signes), au format des unités `countdown_*` de `messages.yml` (`2h 5min 3s`). Sans rappel en attente : un texte de `placeholder-textes`. |
+| `%shreminders_absence%` | Les rappels de kit (section `absence` : commande de clic et nombre de jours) tombés pendant que le joueur était absent, en une ligne, dite une fois ; vide sinon. Le rappel est gardé en base jusque-là, et reprendre le kit l'efface. |
 | `%shreminders_notifications_<groupe>%` | `placeholder_notifications_on` ou `placeholder_notifications_off` de `messages.yml`. |
 
 ## Configuration
