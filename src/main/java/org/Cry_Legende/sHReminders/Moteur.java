@@ -343,31 +343,15 @@ final class Moteur implements Listener {
 
     /** Relit un rappel en base et remplace la copie en mémoire, si elle n'a pas changé entre-temps. */
     private void relire(Rappel vu) {
-        relire(vu.joueur(), vu.id(), vu);
-    }
-
-    private void relire(UUID joueur, String id, Rappel vu) {
         if (ferme) {
             return;
         }
-        base.async(() -> base.trouver(joueur, id)).whenComplete((frais, erreur) -> surFilPrincipal(() -> {
+        base.async(() -> base.trouver(vu.joueur(), vu.id())).whenComplete((frais, erreur) -> surFilPrincipal(() -> {
             if (erreur != null) {
                 erreur("Lecture d'un rappel impossible", erreur);
-                if (vu != null) {
-                    rappels.reporter(vu, System.currentTimeMillis() + REESSAI_MS);
-                }
-                return;
-            }
-            Rappel actuel = rappels.de(joueur, id);
-            if (vu != null && actuel != vu) {
-                return;
-            }
-            if (frais == null) {
-                if (actuel != null) {
-                    rappels.retirer(actuel);
-                }
+                rappels.reporter(vu, System.currentTimeMillis() + REESSAI_MS);
             } else {
-                rappels.mettre(frais);
+                rappels.remplacer(vu, frais);
             }
         }));
     }

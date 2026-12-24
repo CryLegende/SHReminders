@@ -15,8 +15,8 @@
 #                                            Sans groupe : les groupes coupés par le joueur. Avec : les coupe ou les rétablit.
 #   /shreminders reload                      Relit config.yml et messages.yml. Un fichier illisible annule le rechargement.
 #                                            Les rappels en attente dont l'identifiant a disparu de la section rappels sont
-#                                            supprimés (aucun si la section est vide). Les sections base-de-donnees et preferences demandent un
-#                                            redémarrage.
+#                                            supprimés (aucun si la section est vide). Les sections base-de-donnees et
+#                                            preferences demandent un redémarrage.
 #
 # Permissions :
 #   shreminders.admin                        Toutes les sous-commandes (op par défaut).
