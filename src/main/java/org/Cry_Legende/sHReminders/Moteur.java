@@ -283,7 +283,13 @@ final class Moteur implements Listener {
         if (manques.isEmpty()) {
             return "";
         }
-        List<String> noms = plugin.absence().aDire(manques, plugin.definitions()::get, System.currentTimeMillis());
+        // un groupe coupé par le joueur ne se dit pas non plus à la connexion
+        Coupures coupures = plugin.coupures();
+        List<Rappel> voulus = manques.stream().filter(r -> {
+            Definition def = plugin.definitions().get(r.id());
+            return coupures == null || def == null || !coupures.coupe(joueur, def.groupe());
+        }).toList();
+        List<String> noms = plugin.absence().aDire(voulus, plugin.definitions()::get, System.currentTimeMillis());
         oublierManques(manques);
         if (noms.isEmpty()) {
             return "";
