@@ -1,9 +1,13 @@
 package org.Cry_Legende.sHReminders;
 
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -91,5 +95,42 @@ class RappelsTest {
         r.garer(rep);
         r.refaireFile();
         assertEquals(1, r.echus(200).size());
+    }
+
+    @Test
+    void lesRappelsDUneSectionPerdueNeSontPasSupprimes() throws Exception {
+        List<Rappel> enAttente = List.of(principal(A, "Kit Nature", 1), principal(B, "Vote", 2));
+        assertEquals(Set.of(), Moteur.orphelins(enAttente, Definitions.vide()));
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.loadFromString("Vote:\n  delai-minutes: 90\n");
+        Definitions defs = Definitions.lire(yaml, Logger.getAnonymousLogger());
+        assertEquals(Set.of("Kit Nature"), Moteur.orphelins(enAttente, defs));
+    }
+
+    @Test
+    void plusieursFilsChangentLaFileSansLaCasser() throws Exception {
+        Rappels r = new Rappels();
+        List<Thread> fils = new ArrayList<>();
+        for (int f = 0; f < 8; f++) {
+            int graine = f;
+            Thread t = new Thread(() -> {
+                for (int i = 0; i < 2_000; i++) {
+                    Rappel x = principal(new UUID(graine, i % 50), "x", i);
+                    r.mettre(x);
+                    r.garer(x);
+                    r.reveiller(x.joueur(), i);
+                    if (i % 3 == 0) {
+                        r.retirer(x);
+                    }
+                }
+            });
+            fils.add(t);
+            t.start();
+        }
+        for (Thread t : fils) {
+            t.join();
+        }
+        assertEquals(r.tous().size(), r.nombre());
+        assertEquals(r.nombre(), r.echus(Long.MAX_VALUE - 1).stream().distinct().count());
     }
 }

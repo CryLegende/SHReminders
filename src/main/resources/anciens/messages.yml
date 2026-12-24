@@ -1,0 +1,3 @@
+# Textes de versions d'avant. Au chargement, un texte du serveur encore identique à l'un d'eux prend celui de messages.yml ; un
+# texte changé par le staff reste tel quel.
+database_error: "&7&l« &c&lSH &8&l» &7La base des rappels &cne répond pas&7, le rappel n'a pas été programmé."

@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * pour que le planificateur ne regarde que ceux qui sont dus. Une répétition due pour un joueur absent attend sa
  * connexion à part, sans être revue à chaque seconde.
  * <p>
- * Lecture depuis n'importe quel fil ; tout changement se fait sur le fil principal.
+ * Lecture depuis n'importe quel fil, sans attendre ; chaque changement prend le verrou.
  */
 final class Rappels {
 
@@ -27,7 +27,7 @@ final class Rappels {
     private final Map<UUID, Map<String, Rappel>> parJoueur = new ConcurrentHashMap<>();
     private volatile int nombre;
 
-    // Fil principal seulement. Une entrée dont le rappel a été remplacé ou retiré entre-temps est ignorée à sa sortie.
+    // Sous le verrou. Une entrée dont le rappel a été remplacé ou retiré entre-temps est ignorée à sa sortie.
     private final PriorityQueue<Entree> file = new PriorityQueue<>(Comparator.comparingLong(Entree::du));
     private final Map<UUID, List<Rappel>> enAttente = new HashMap<>();
 
@@ -57,7 +57,7 @@ final class Rappels {
     }
 
     /** Ajoute ou remplace un rappel. */
-    void mettre(Rappel rappel) {
+    synchronized void mettre(Rappel rappel) {
         Rappel avant = parJoueur.computeIfAbsent(rappel.joueur(), j -> new ConcurrentHashMap<>()).put(rappel.id(), rappel);
         if (avant == null) {
             nombre++;
@@ -66,7 +66,7 @@ final class Rappels {
     }
 
     /** Retire ce rappel s'il est toujours celui du joueur. */
-    void retirer(Rappel rappel) {
+    synchronized void retirer(Rappel rappel) {
         Map<String, Rappel> siens = parJoueur.get(rappel.joueur());
         if (siens != null && siens.remove(rappel.id(), rappel)) {
             nombre--;
@@ -77,7 +77,7 @@ final class Rappels {
     }
 
     /** Remplace ce rappel par {@code suivant} (ou le retire si {@code suivant} est null), s'il est toujours actuel. */
-    void remplacer(Rappel rappel, Rappel suivant) {
+    synchronized void remplacer(Rappel rappel, Rappel suivant) {
         if (!actuel(rappel)) {
             return;
         }
@@ -93,7 +93,7 @@ final class Rappels {
         return de(rappel.joueur(), rappel.id()) == rappel;
     }
 
-    void remplacerTout(Collection<Rappel> rappels) {
+    synchronized void remplacerTout(Collection<Rappel> rappels) {
         parJoueur.clear();
         int n = 0;
         for (Rappel rappel : rappels) {
@@ -106,7 +106,7 @@ final class Rappels {
     }
 
     /** Remet tous les rappels dans la file, ceux qui attendaient leur joueur compris. */
-    void refaireFile() {
+    synchronized void refaireFile() {
         file.clear();
         enAttente.clear();
         for (Map<String, Rappel> siens : parJoueur.values()) {
@@ -117,7 +117,7 @@ final class Rappels {
     }
 
     /** Sort de la file les rappels dus à cette heure, dans l'ordre de leur heure. */
-    List<Rappel> echus(long maintenant) {
+    synchronized List<Rappel> echus(long maintenant) {
         List<Rappel> dus = new ArrayList<>();
         Entree tete;
         while ((tete = file.peek()) != null && tete.du() <= maintenant) {
@@ -130,19 +130,19 @@ final class Rappels {
     }
 
     /** Remet un rappel dans la file pour plus tard (base injoignable). */
-    void reporter(Rappel rappel, long du) {
+    synchronized void reporter(Rappel rappel, long du) {
         if (actuel(rappel)) {
             enFile(rappel, du);
         }
     }
 
     /** Une répétition due attend la connexion de son joueur. */
-    void garer(Rappel rappel) {
+    synchronized void garer(Rappel rappel) {
         enAttente.computeIfAbsent(rappel.joueur(), j -> new ArrayList<>(2)).add(rappel);
     }
 
     /** Le joueur vient d'arriver : ses répétitions en attente repartent dans la file. */
-    void reveiller(UUID joueur, long maintenant) {
+    synchronized void reveiller(UUID joueur, long maintenant) {
         List<Rappel> attente = enAttente.remove(joueur);
         if (attente == null) {
             return;
@@ -155,7 +155,7 @@ final class Rappels {
     }
 
     /** Taille de la file et nombre de joueurs dont des répétitions attendent la connexion. */
-    int[] etat() {
+    synchronized int[] etat() {
         return new int[]{file.size(), enAttente.size()};
     }
 

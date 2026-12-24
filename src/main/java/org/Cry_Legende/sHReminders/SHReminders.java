@@ -212,6 +212,7 @@ public final class SHReminders extends JavaPlugin {
 
     /** Texte rendu par %shreminders_next_...% quand le rappel n'a pas de temps restant à montrer. */
     String texteEtat(String cle) {
-        return config.getString("placeholder-textes." + cle, "none");
+        String texte = config.getString("placeholder-textes." + cle);
+        return texte == null ? "none" : texte;
     }
 }

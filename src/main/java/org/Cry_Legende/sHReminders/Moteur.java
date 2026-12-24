@@ -16,6 +16,7 @@ import org.bukkit.scheduler.BukkitTask;
 
 import java.io.File;
 import java.nio.file.Files;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -165,15 +166,34 @@ final class Moteur implements Listener {
         return new long[]{ajoutes, deja};
     }
 
+    /**
+     * Identifiants en attente que config.yml ne décrit plus. Aucun si elle ne décrit aucun rappel : c'est une section perdue ou mal
+     * écrite, pas un choix, et les rappels servent aussi de délai aux kits.
+     */
+    static Set<String> orphelins(Collection<Rappel> enAttente, Definitions defs) {
+        Set<String> ids = new HashSet<>();
+        if (defs.nombre() > 0) {
+            for (Rappel r : enAttente) {
+                if (!defs.contient(r.id())) {
+                    ids.add(r.id());
+                }
+            }
+        }
+        return ids;
+    }
+
     /** Rappels dont l'identifiant n'est plus dans config.yml : supprimés. */
     int retirerOrphelins() {
-        Definitions defs = plugin.definitions();
-        Set<String> ids = new HashSet<>();
+        List<Rappel> tous = rappels.tous();
+        if (plugin.definitions().nombre() == 0 && !tous.isEmpty()) {
+            plugin.getLogger().severe("config.yml ne décrit aucun rappel (section « rappels » vide ou mal écrite ?) : les " + tous.size()
+                    + " rappels en attente sont gardés, aucun ne part.");
+        }
+        Set<String> ids = orphelins(tous, plugin.definitions());
         int n = 0;
-        for (Rappel r : rappels.tous()) {
-            if (!defs.contient(r.id())) {
+        for (Rappel r : tous) {
+            if (ids.contains(r.id())) {
                 n++;
-                ids.add(r.id());
                 rappels.retirer(r);
             }
         }
@@ -414,7 +434,12 @@ final class Moteur implements Listener {
             plugin.textes().envoyer(demandeur, "unknown_reminder", "%id%", id);
             return;
         }
-        boolean console = demandeur instanceof ConsoleCommandSender || demandeur instanceof RemoteConsoleCommandSender;
+        Player present = Bukkit.getPlayerExact(saisie);
+        if (present != null && charge()) {
+            // tout de suite : un kit que son rappel referme ne doit pas pouvoir être repris pendant que la base écrit
+            poser(demandeur, def, new Found(present.getUniqueId(), present.getName()));
+            return;
+        }
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
             try {
                 pret.get(ATTENTE_CHARGEMENT_S, TimeUnit.SECONDS);
@@ -427,24 +452,38 @@ final class Moteur implements Listener {
                 surFilPrincipal(() -> plugin.textes().envoyer(demandeur, "player_not_found_local", "%player%", saisie));
                 return;
             }
-            Rappel nouveau = new Rappel(cible.uuid(), cible.name(), id, System.currentTimeMillis() + def.delaiMs(), false,
-                    def.repete(), def.intervalleMs(), def.repetitionsMax(), 0, 0L);
-            Found trouve = cible;
-            base.async(() -> {
-                base.ecrire(nouveau);
-                return null;
-            }).whenComplete((ok, erreur) -> surFilPrincipal(() -> {
-                if (erreur != null) {
-                    erreur("Programmation d'un rappel impossible", erreur);
-                    plugin.textes().envoyer(demandeur, "database_error");
-                    return;
-                }
-                rappels.mettre(nouveau);
-                if (!console) {
-                    plugin.textes().envoyer(demandeur, "scheduled", "%id%", id, "%player%", trouve.name());
-                }
-            }));
+            surFilPrincipal(() -> poser(demandeur, def, cible));
         });
+    }
+
+    /** Le rappel compte dès maintenant, en mémoire ; la base l'écrit ensuite. */
+    private void poser(CommandSender demandeur, Definition def, Found cible) {
+        Rappel nouveau = new Rappel(cible.uuid(), cible.name(), def.id(), System.currentTimeMillis() + def.delaiMs(), false,
+                def.repete(), def.intervalleMs(), def.repetitionsMax(), 0, 0L);
+        rappels.mettre(nouveau);
+        ecrire(nouveau, demandeur);
+    }
+
+    /** Écrit un rappel en base, et réessaie tant qu'elle ne répond pas et que ce rappel compte encore. {@code demandeur} null : nouvel essai. */
+    private void ecrire(Rappel rappel, CommandSender demandeur) {
+        base.async(() -> {
+            base.ecrire(rappel);
+            return null;
+        }).whenComplete((ok, erreur) -> surFilPrincipal(() -> {
+            if (erreur != null) {
+                erreur("Écriture d'un rappel impossible, nouvel essai dans " + REESSAI_MS / 1000 + " s", erreur);
+                if (demandeur != null) {
+                    plugin.textes().envoyer(demandeur, "database_error");
+                }
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    if (rappels.actuel(rappel)) {
+                        ecrire(rappel, null);
+                    }
+                }, REESSAI_MS / 50);
+            } else if (demandeur != null && !(demandeur instanceof ConsoleCommandSender || demandeur instanceof RemoteConsoleCommandSender)) {
+                plugin.textes().envoyer(demandeur, "scheduled", "%id%", rappel.id(), "%player%", rappel.pseudo());
+            }
+        }));
     }
 
     /** Joueur visé : son UUID (hors ligne) et son pseudo avec sa casse. */

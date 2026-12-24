@@ -59,8 +59,8 @@ countdown_seconds: "s"
 placeholder_notifications_on: "Oui"
 placeholder_notifications_off: "Non"
 
-# /shreminders schedule : la base ne répond pas, le rappel n'a pas été programmé.
-database_error: "&7&l« &c&lSH &8&l» &7La base des rappels &cne répond pas&7, le rappel n'a pas été programmé."
+# /shreminders schedule : la base ne répond pas. Le rappel compte déjà, il sera écrit dès qu'elle répondra.
+database_error: "&7&l« &6&lSH &8&l» &7La base des rappels &6ne répond pas &7: le rappel compte déjà, il sera enregistré dès qu'elle répondra."
 
 # /shreminders import terminée. %IMPORTED% = rappels ajoutés à la base, %PRESENT% = rappels qui y étaient déjà.
 import_success: "&7&l« &a&lSH &8&l» &a%IMPORTED%&7 rappels repris dans la base (&a%PRESENT%&7 déjà présents)."

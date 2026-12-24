@@ -57,6 +57,10 @@ final class Placeholders extends PlaceholderExpansion {
             boolean voit = coupures == null || !coupures.coupe(uuid, params.substring("notifications_".length()));
             return plugin.textes().placeholder(voit ? "placeholder_notifications_on" : "placeholder_notifications_off");
         }
+        if (params.startsWith("next_") && !plugin.moteur().charge()) {
+            // rien n'est encore lu : « aucun rappel » rouvrirait à tous les kits que leur rappel tient fermés
+            return plugin.texteEtat("chargement");
+        }
         if (params.startsWith("next_")) {
             String nom = params.substring("next_".length()).toLowerCase(Locale.ROOT);
             Rappels rappels = plugin.moteur().rappels();

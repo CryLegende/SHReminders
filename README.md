@@ -83,7 +83,9 @@ Un rappel peut porter un `groupe` (par exemple `vote` sur tous les rappels de vo
 
 ## Base injoignable
 
-Au démarrage, le plugin réessaie toutes les 10 secondes ; en attendant, rien n'est déclenché et `/shreminders schedule` répond que les rappels ne sont pas chargés. Un rappel échu dont la réclamation échoue est retenté 10 secondes plus tard.
+Au démarrage, le plugin réessaie toutes les 10 secondes ; en attendant, rien n'est déclenché, `/shreminders schedule` répond que les rappels ne sont pas chargés, et `%shreminders_next_<nom>%` rend `placeholder-textes.chargement` : un menu qui s'ouvre quand il lit « none » (kits, votes) reste fermé. Un rappel échu dont la réclamation échoue est retenté 10 secondes plus tard.
+
+Un rappel programmé pour un joueur connecté compte tout de suite, avant même son écriture : un kit que son rappel referme ne peut pas être repris pendant que la base écrit. Si elle ne répond pas, l'écriture est retentée toutes les 10 secondes.
 
 ## Compilation
 

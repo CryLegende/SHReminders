@@ -61,8 +61,11 @@ titre:
   # Disparition en fondu
   fondu-sortie-ticks: 20
 
-# Texte rendu par %shreminders_next_<nom>% quand il n'y a pas de temps restant à montrer
+# Texte rendu par %shreminders_next_<nom>% quand il n'y a pas de temps restant à montrer. Les menus des kits et des votes
+# s'ouvrent quand ils lisent « none ».
 placeholder-textes:
+  # Rappels pas encore lus (démarrage du serveur, base injoignable). Ne pas mettre « none » : les kits s'ouvriraient à tous.
+  chargement: "quelques instants"
   # Aucun rappel en attente pour ce joueur
   absent: "none"
   # Rappel principal passé, sans répétition
