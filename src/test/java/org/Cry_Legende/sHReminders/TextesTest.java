@@ -19,12 +19,6 @@ class TextesTest {
     }
 
     @Test
-    void couleursCommeLeJeu() {
-        assertEquals("§aok &z §lB", Textes.couleurs("&aok &z &LB"));
-        assertEquals("fin &", Textes.couleurs("fin &"));
-    }
-
-    @Test
     void duree() {
         assertEquals("1 h 30 min", Textes.duree(5400_000));
         assertEquals("2 min 5 s", Textes.duree(125_000));

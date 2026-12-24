@@ -1,6 +1,7 @@
 package org.Cry_Legende.sHReminders;
 
 import org.Cry_Legende.sHReminders.Definitions.Definition;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
@@ -14,18 +15,14 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.io.File;
-import java.nio.file.Files;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
-import java.util.logging.Level;
 
 /**
  * Le planificateur des rappels.
@@ -68,7 +65,7 @@ final class Moteur implements Listener {
 
     // ------------------------------------------------------------------ démarrage et arrêt
 
-    /** Prépare la base, reprend reminders.yml s'il existe, charge les rappels et lance le planificateur. */
+    /** Prépare la base, charge les rappels et lance le planificateur. */
     void demarrer() {
         Thread chargeur = new Thread(this::chargerAuDemarrage, "SHReminders-Demarrage");
         chargeur.setDaemon(true);
@@ -90,7 +87,6 @@ final class Moteur implements Listener {
                     base.preparer();
                     return null;
                 }).join();
-                reprendreAncienFichier(null);
                 List<Rappel> charges = base.async(base::charger).join();
                 CompletableFuture<Void> applique = new CompletableFuture<>();
                 surFilPrincipal(() -> {
@@ -120,50 +116,6 @@ final class Moteur implements Listener {
                 }
             }
         }
-    }
-
-    /**
-     * Reprend reminders.yml dans la base : chaque rappel du fichier qui n'y est pas encore est ajouté, ceux qui y sont
-     * déjà ne sont pas touchés. Le fichier est supprimé une fois chaque rappel retrouvé en base. Bloque : hors du fil
-     * principal seulement.
-     *
-     * @return {ajoutés, déjà en base}, ou null s'il n'y a pas de fichier
-     */
-    long[] reprendreAncienFichier(CommandSender demandeur) {
-        File fichier = new File(plugin.getDataFolder(), AncienFichier.NOM);
-        if (!fichier.isFile()) {
-            return null;
-        }
-        AncienFichier.Lecture lecture;
-        try {
-            lecture = AncienFichier.lire(fichier);
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.SEVERE, AncienFichier.NOM + " illisible : fichier gardé, rien de repris.", e);
-            return null;
-        }
-        long[] compte = base.async(() -> base.ajouterSansRemplacer(lecture.rappels())).join();
-        Set<String> enBase = base.async(base::cles).join();
-        int manquants = 0;
-        for (Rappel r : lecture.rappels()) {
-            if (!enBase.contains(r.joueur().toString().toLowerCase(Locale.ROOT) + ":" + r.id())) {
-                manquants++;
-            }
-        }
-        long ajoutes = compte[1] - compte[0];
-        long deja = lecture.rappels().size() - ajoutes;
-        if (manquants > 0 || lecture.illisibles() > 0) {
-            plugin.getLogger().severe(AncienFichier.NOM + " : " + lecture.rappels().size() + " rappels lus, " + ajoutes + " ajoutés, "
-                    + manquants + " introuvables en base, " + lecture.illisibles() + " entrées illisibles : fichier gardé.");
-        } else {
-            try {
-                Files.delete(fichier.toPath());
-                plugin.getLogger().info(AncienFichier.NOM + " repris dans la base : " + lecture.rappels().size() + " rappels ("
-                        + ajoutes + " ajoutés, " + deja + " déjà en base), fichier supprimé.");
-            } catch (Exception e) {
-                plugin.getLogger().warning(AncienFichier.NOM + " repris dans la base mais pas supprimé : " + e.getMessage());
-            }
-        }
-        return new long[]{ajoutes, deja};
     }
 
     /**
@@ -245,8 +197,14 @@ final class Moteur implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void depart(PlayerQuitEvent event) {
-        regroupement.oublier(event.getPlayer().getUniqueId());
-        absencesDites.remove(event.getPlayer().getUniqueId());
+        UUID joueur = event.getPlayer().getUniqueId();
+        absencesDites.remove(joueur);
+        surFilPrincipal(() -> {
+            // revenu dans l'instant : ce qui l'attend est pour lui
+            if (Bukkit.getPlayer(joueur) == null) {
+                regroupement.oublier(joueur);
+            }
+        });
     }
 
     private void reclamerPrincipal(Rappel r, Definition def, long maintenant) {
@@ -274,7 +232,7 @@ final class Moteur implements Listener {
         Player joueur = Bukkit.getPlayer(r.joueur());
         String pseudo = pseudo(r, joueur);
         if (!def.commande().isEmpty() && pseudo != null) {
-            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Textes.couleurs(def.commande()).replace("%player%", pseudo));
+            Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Couleurs.codes(def.commande()).replace("%player%", pseudo));
         }
         Rappel passe = r.repete() || garde ? r.principalPasse(prochaine) : null;
         rappels.remplacer(r, passe);
@@ -314,7 +272,7 @@ final class Moteur implements Listener {
         if (noms.isEmpty()) {
             return "";
         }
-        String texte = Textes.couleurs(noms.size() == 1 ? plugin.textes().texte("absence_un", "%kit%", noms.get(0))
+        String texte = Couleurs.codes(noms.size() == 1 ? plugin.textes().texte("absence_un", "%kit%", noms.get(0))
                 : plugin.textes().texte("absence", "%count%", String.valueOf(noms.size())));
         absencesDites.put(joueur, texte);
         return texte;
@@ -349,7 +307,7 @@ final class Moteur implements Listener {
                 rappels.remplacer(r, derniere ? null : r.repetitionFaite(prochaine));
                 if (joueur != null) {
                     if (!def.commandeRepetition().isEmpty()) {
-                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Textes.couleurs(def.commandeRepetition()).replace("%player%", joueur.getName()));
+                        Bukkit.dispatchCommand(Bukkit.getConsoleSender(), Couleurs.codes(def.commandeRepetition()).replace("%player%", joueur.getName()));
                     }
                     montrer(joueur, def, true);
                 }
@@ -411,14 +369,6 @@ final class Moteur implements Listener {
             } else {
                 rappels.mettre(frais);
             }
-        }));
-    }
-
-    /** Relit tous les rappels de la base. */
-    CompletableFuture<Void> toutRelire() {
-        return base.async(base::charger).thenAccept(charges -> surFilPrincipal(() -> {
-            rappels.remplacerTout(charges);
-            retirerOrphelins();
         }));
     }
 
@@ -491,15 +441,18 @@ final class Moteur implements Listener {
     }
 
     /**
-     * Joueur visé : joueur connu de ce serveur. L'UUID est celui d'un joueur hors ligne, jamais celui d'une recherche
-     * Mojang. Hors du fil principal.
+     * Joueur visé. Les UUID hors ligne dépendent des majuscules : joueur connecté ou déjà venu (majuscules ignorées), sinon le nom tel
+     * qu'il est tapé ; jamais de recherche Mojang. Hors du fil principal.
      */
     private Found resoudre(String saisie) {
-        OfflinePlayer joueur = Bukkit.getOfflinePlayer(saisie);
-        if (joueur.getName() == null) {
-            return null;
+        OfflinePlayer joueur = Bukkit.getPlayerExact(saisie);
+        if (joueur == null) {
+            joueur = Bukkit.getOfflinePlayerIfCached(saisie);
         }
-        return new Found(joueur.getUniqueId(), joueur.getName());
+        if (joueur == null || joueur.getName() == null) {
+            joueur = Bukkit.getOfflinePlayer(saisie);
+        }
+        return joueur.getName() == null ? null : new Found(joueur.getUniqueId(), joueur.getName());
     }
 
     // ------------------------------------------------------------------ outils

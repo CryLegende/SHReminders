@@ -23,7 +23,7 @@ import java.util.UUID;
  */
 final class Commande implements TabExecutor {
 
-    private static final List<String> SOUS_COMMANDES = List.of("schedule", "import", "reload", "list", "notifications");
+    private static final List<String> SOUS_COMMANDES = List.of("schedule", "reload", "list", "notifications");
     // Lignes affichées au plus par /shreminders list
     private static final int LIGNES = 15;
 
@@ -68,7 +68,6 @@ final class Commande implements TabExecutor {
                     plugin.moteur().programmer(a, args[1], String.join(" ", Arrays.copyOfRange(args, 2, args.length)));
                 }
             }
-            case "import" -> plugin.reprendre(a);
             case "reload" -> plugin.recharger(a);
             case "notifications" -> notifications(a, args);
             default -> lister(a, args);

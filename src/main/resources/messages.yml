@@ -12,8 +12,6 @@ unknown_reminder: "&7&l« &c&lSH &8&l» &7Aucun rappel dans la configuration pou
 player_not_found_local: "&7&l« &c&lSH &8&l» &7Le joueur '&c%player%&7' n'a pas été trouvé ou n'a jamais joué sur ce serveur."
 scheduled: "&7&l« &a&lSH &8&l» &7Rappel '&a%id%&7' programmé pour &a%player%&7."
 reminders_unavailable: "&7&l« &c&lSH &8&l» &cLes rappels ne sont pas chargés&7, la programmation est impossible. Voir la console."
-# /shreminders import sans fichier reminders.yml dans le dossier du plugin
-import_none: "&7&l« &e&lSH &8&l» &7Aucun fichier &ereminders.yml &7à reprendre."
 
 # /shreminders reload
 reloaded: "&7&l« &a&lSH &8&l» &7Configuration et messages &arechargés&7 (&a%count% &7rappels configurés)."
@@ -61,12 +59,6 @@ placeholder_notifications_off: "Non"
 
 # /shreminders schedule : la base ne répond pas. Le rappel compte déjà, il sera écrit dès qu'elle répondra.
 database_error: "&7&l« &6&lSH &8&l» &7La base des rappels &6ne répond pas &7: le rappel compte déjà, il sera enregistré dès qu'elle répondra."
-
-# /shreminders import terminée. %IMPORTED% = rappels ajoutés à la base, %PRESENT% = rappels qui y étaient déjà.
-import_success: "&7&l« &a&lSH &8&l» &a%IMPORTED%&7 rappels repris dans la base (&a%PRESENT%&7 déjà présents)."
-
-# /shreminders import : base injoignable.
-import_error: "&7&l« &c&lSH &8&l» &7Importation &céchouée&7, voir la console."
 
 # Survol d'un message de rappel qui s'ouvre d'un clic (clic: dans config.yml). %command% : la commande. Vide : aucun.
 click_hover: "&7Cliquez pour lancer &e%command%"

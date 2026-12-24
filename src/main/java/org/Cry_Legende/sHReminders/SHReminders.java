@@ -1,13 +1,12 @@
 package org.Cry_Legende.sHReminders;
 
+import org.Cry_Legende.socle.Socle;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.permissions.Permission;
-import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -34,10 +33,11 @@ public final class SHReminders extends JavaPlugin {
     private Coupures coupures;
     private Moteur moteur;
     private BukkitTask relectureCoupures;
+    private Runnable retirerPlaceholders;
 
     @Override
     public void onEnable() {
-        declarerPermissions();
+        Socle.demarrer(this);
         try {
             config = ConfigFiles.read(this, "config.yml", "rappels", "regroupement.groupes");
         } catch (ConfigFiles.ReadError e) {
@@ -77,13 +77,18 @@ public final class SHReminders extends JavaPlugin {
         commande.setTabCompleter(executeur);
         moteur.demarrer();
 
-        if (getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
-            new Placeholders(this).register();
+        if (getServer().getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            Placeholders extension = new Placeholders(this);
+            extension.register();
+            retirerPlaceholders = extension::unregister;
         }
     }
 
     @Override
     public void onDisable() {
+        if (retirerPlaceholders != null) {
+            retirerPlaceholders.run();
+        }
         if (relectureCoupures != null) {
             relectureCoupures.cancel();
         }
@@ -93,16 +98,6 @@ public final class SHReminders extends JavaPlugin {
         if (base != null) {
             // les écritures déjà demandées vont au bout
             base.fermer(10);
-        }
-    }
-
-    /** Les permissions de plugin.yml, déclarées aussi quand le plugin est chargé à chaud. */
-    private void declarerPermissions() {
-        PluginManager pm = getServer().getPluginManager();
-        for (Permission p : getPluginMeta().getPermissions()) {
-            if (pm.getPermission(p.getName()) == null) {
-                pm.addPermission(p);
-            }
         }
     }
 
@@ -123,7 +118,7 @@ public final class SHReminders extends JavaPlugin {
     /**
      * /shreminders reload. config.yml et messages.yml sont lus avant tout remplacement : un fichier illisible annule le
      * rechargement et l'ancienne configuration reste active. Les rappels en attente ne sont pas touchés, sauf ceux dont
-     * l'identifiant a disparu de config.yml (supprimés sur un serveur seul).
+     * l'identifiant a disparu de config.yml (supprimés).
      */
     void recharger(CommandSender a) {
         YamlConfiguration nouvelleConfig;
@@ -154,26 +149,6 @@ public final class SHReminders extends JavaPlugin {
         if (!preferencesAuDemarrage.equals(section("preferences"))) {
             textes.envoyer(a, "reload_restart_preferences");
         }
-    }
-
-    /** /shreminders import : reprend reminders.yml dans la base, s'il est encore là. */
-    void reprendre(CommandSender a) {
-        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
-            long[] compte;
-            try {
-                compte = moteur.reprendreAncienFichier(a);
-            } catch (RuntimeException e) {
-                getLogger().log(Level.WARNING, "Reprise de " + AncienFichier.NOM + " impossible.", e);
-                moteur.surFilPrincipal(() -> textes.envoyer(a, "import_error"));
-                return;
-            }
-            if (compte == null) {
-                moteur.surFilPrincipal(() -> textes.envoyer(a, "import_none"));
-                return;
-            }
-            moteur.toutRelire().whenComplete((ok, e) -> moteur.surFilPrincipal(() -> textes.envoyer(a, "import_success",
-                    "%IMPORTED%", String.valueOf(compte[0]), "%PRESENT%", String.valueOf(compte[1]))));
-        });
     }
 
     @Override

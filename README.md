@@ -34,19 +34,17 @@ Les rappels en attente sont dans une table MariaDB. Le planificateur ne regarde 
 | `/shreminders schedule <joueur> <id>` | `/shreminders <joueur> <id>` | Programme un rappel pour un joueur, même hors ligne ; celui du même identifiant déjà programmé pour lui est remplacé. Depuis la console, seules les erreurs répondent. | `shreminders.admin.schedule` |
 | `/shreminders list [joueur]` | — | Rappels en attente : le nombre par identifiant, ou ceux d'un joueur avec le temps restant. | `shreminders.admin.list` |
 | `/shreminders notifications <joueur> [<groupe> <activer\|desactiver>]` | — | Groupes de rappels coupés par un joueur ; avec un groupe, les coupe ou les rétablit pour lui. | `shreminders.admin.notifications` |
-| `/shreminders reload` | — | Relit `config.yml` et `messages.yml`. Un fichier illisible annule le rechargement et le fichier fautif est indiqué. Les rappels en attente dont l'identifiant a disparu de `config.yml` sont supprimés. | `shreminders.admin.reload` |
-| `/shreminders import` | — | Reprend dans la base les rappels d'un fichier `reminders.yml` du dossier du plugin (fait seul au démarrage). | `shreminders.admin.import` |
+| `/shreminders reload` | — | Relit `config.yml` et `messages.yml`. Un fichier illisible annule le rechargement et le fichier fautif est indiqué. Les rappels en attente dont l'identifiant a disparu de `config.yml` sont supprimés (aucun si la section `rappels` est vide). | `shreminders.admin.reload` |
 
 ## Permissions
 
 | Permission | Description | Par défaut |
 |---|---|---|
-| `shreminders.admin` | Toute l'administration (parent des cinq permissions suivantes). | `op` |
+| `shreminders.admin` | Toute l'administration (parent des quatre permissions suivantes). | `op` |
 | `shreminders.admin.schedule` | Programmer un rappel pour un joueur. | `op` |
 | `shreminders.admin.list` | Consulter les rappels en attente. | `op` |
 | `shreminders.admin.notifications` | Voir et changer les groupes de rappels coupés par un joueur. | `op` |
 | `shreminders.admin.reload` | Recharger `config.yml` et `messages.yml`. | `op` |
-| `shreminders.admin.import` | Reprendre dans la base les rappels d'un fichier `reminders.yml`. | `op` |
 
 ## Placeholders
 

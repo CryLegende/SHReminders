@@ -1,7 +1,7 @@
 package org.Cry_Legende.sHReminders;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import org.Cry_Legende.socle.Couleurs;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.YamlConfiguration;
 
@@ -11,22 +11,18 @@ import org.bukkit.configuration.file.YamlConfiguration;
  */
 final class Textes {
 
-    private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.builder()
-            .character('&').hexCharacter('#').hexColors().build();
-    private static final String CODES = "0123456789AaBbCcDdEeFfKkLlMmNnOoRrXx";
-
     private final YamlConfiguration fichier;
     private final String[] unites;
 
     Textes(YamlConfiguration fichier) {
         this.fichier = fichier;
-        this.unites = new String[]{couleurs(texte("countdown_days")), couleurs(texte("countdown_hours")),
-                couleurs(texte("countdown_minutes")), couleurs(texte("countdown_seconds"))};
+        this.unites = new String[]{Couleurs.codes(texte("countdown_days")), Couleurs.codes(texte("countdown_hours")),
+                Couleurs.codes(texte("countdown_minutes")), Couleurs.codes(texte("countdown_seconds"))};
     }
 
     /** Texte de la clé pour un placeholder : codes {@code &} changés en codes {@code §}. */
     String placeholder(String cle) {
-        return couleurs(texte(cle));
+        return Couleurs.codes(texte(cle));
     }
 
     /** Le texte brut de la clé, variables remplacées (par paires). */
@@ -50,19 +46,7 @@ final class Textes {
     }
 
     static Component composant(String texte) {
-        return LEGACY.deserialize(texte);
-    }
-
-    /** Codes {@code &} changés en codes {@code §}, comme le fait le jeu pour une commande. */
-    static String couleurs(String texte) {
-        char[] c = texte.toCharArray();
-        for (int i = 0; i < c.length - 1; i++) {
-            if (c[i] == '&' && CODES.indexOf(c[i + 1]) > -1) {
-                c[i] = '§';
-                c[i + 1] = Character.toLowerCase(c[i + 1]);
-            }
-        }
-        return new String(c);
+        return Couleurs.composant(texte);
     }
 
     /** Temps restant : chaque unité non nulle suivie de son abréviation (2h 5min 3s), les secondes seules sous la minute. */

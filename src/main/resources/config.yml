@@ -15,13 +15,12 @@
 #                                            Sans groupe : les groupes coupés par le joueur. Avec : les coupe ou les rétablit.
 #   /shreminders reload                      Relit config.yml et messages.yml. Un fichier illisible annule le rechargement.
 #                                            Les rappels en attente dont l'identifiant a disparu de la section rappels sont
-#                                            supprimés. Les sections base-de-donnees et preferences demandent un
+#                                            supprimés (aucun si la section est vide). Les sections base-de-donnees et preferences demandent un
 #                                            redémarrage.
-#   /shreminders import                      Reprend dans la base les rappels d'un fichier reminders.yml du dossier du plugin.
 #
 # Permissions :
 #   shreminders.admin                        Toutes les sous-commandes (op par défaut).
-#     shreminders.admin.schedule, .list, .notifications, .reload, .import
+#     shreminders.admin.schedule, .list, .notifications, .reload
 #
 # Placeholders (PlaceholderAPI) :
 #   %shreminders_next_<nom>%                 Temps restant avant le rappel du joueur dont le placeholder vaut <nom> (clé

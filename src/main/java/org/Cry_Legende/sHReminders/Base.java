@@ -40,7 +40,6 @@ final class Base {
     private static final Pattern NOM_TABLE = Pattern.compile("[A-Za-z0-9_$]+(\\.[A-Za-z0-9_$]+)?");
     private static final String COLONNES = "uuid, reminder_id, player_name, main_trigger_time, main_triggered, "
             + "repeat_enabled, repeat_delay, max_repeat, repeat_count, next_repeat_time";
-    private static final int LOT = 500;
 
     private final HikariDataSource pool;
     private final String tableRappels;
@@ -311,57 +310,6 @@ final class Base {
                 return ps.executeUpdate() == 1;
             }
         }
-    }
-
-    /**
-     * Ajoute des rappels sans toucher à ceux qui sont déjà en base (même joueur, même identifiant).
-     *
-     * @return le nombre de lignes de la table avant et après
-     */
-    long[] ajouterSansRemplacer(List<Rappel> rappels) throws SQLException {
-        try (Connection c = pool.getConnection()) {
-            long avant = compter(c);
-            c.setAutoCommit(false);
-            try (PreparedStatement ps = c.prepareStatement("INSERT IGNORE INTO " + tableRappels + " (" + COLONNES + ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
-                int enCours = 0;
-                for (Rappel r : rappels) {
-                    lier(ps, r);
-                    ps.addBatch();
-                    if (++enCours >= LOT) {
-                        ps.executeBatch();
-                        c.commit();
-                        enCours = 0;
-                    }
-                }
-                ps.executeBatch();
-                c.commit();
-            } catch (SQLException e) {
-                c.rollback();
-                throw e;
-            } finally {
-                c.setAutoCommit(true);
-            }
-            return new long[]{avant, compter(c)};
-        }
-    }
-
-    private long compter(Connection c) throws SQLException {
-        try (Statement st = c.createStatement(); ResultSet rs = st.executeQuery("SELECT COUNT(*) FROM " + tableRappels)) {
-            return rs.next() ? rs.getLong(1) : 0L;
-        }
-    }
-
-    /** Clés « uuid:identifiant » de toutes les lignes. */
-    Set<String> cles() throws SQLException {
-        Set<String> cles = new HashSet<>();
-        try (Connection c = pool.getConnection();
-             Statement st = c.createStatement();
-             ResultSet rs = st.executeQuery("SELECT uuid, reminder_id FROM " + tableRappels)) {
-            while (rs.next()) {
-                cles.add(rs.getString(1).toLowerCase(Locale.ROOT) + ":" + rs.getString(2));
-            }
-        }
-        return cles;
     }
 
     // ------------------------------------------------------------------ groupes coupés

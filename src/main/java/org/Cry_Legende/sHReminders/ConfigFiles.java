@@ -5,7 +5,6 @@ import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -54,15 +53,6 @@ public final class ConfigFiles {
             throw new ReadError(name, e.getCause() != null ? e.getCause() : e);
         } catch (IOException e) {
             throw new ReadError(name, e);
-        }
-    }
-
-    /** Vérifie qu'un fichier YAML se lit sans erreur ; {@code label} est le nom affiché dans le message d'erreur. */
-    public static void check(File file, String label) throws ReadError {
-        try {
-            new YamlConfiguration().load(file);
-        } catch (IOException | InvalidConfigurationException e) {
-            throw new ReadError(label, e);
         }
     }
 

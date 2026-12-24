@@ -1,3 +1,7 @@
 # Textes de versions d'avant. Au chargement, un texte du serveur encore identique à l'un d'eux prend celui de messages.yml ; un
 # texte changé par le staff reste tel quel.
 database_error: "&7&l« &c&lSH &8&l» &7La base des rappels &cne répond pas&7, le rappel n'a pas été programmé."
+# Commande retirée : ses textes disparaissent.
+import_none: "&7&l« &e&lSH &8&l» &7Aucun fichier &ereminders.yml &7à reprendre."
+import_success: "&7&l« &a&lSH &8&l» &a%IMPORTED%&7 rappels repris dans la base (&a%PRESENT%&7 déjà présents)."
+import_error: "&7&l« &c&lSH &8&l» &7Importation &céchouée&7, voir la console."
