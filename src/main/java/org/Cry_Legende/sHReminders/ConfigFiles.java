@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHReminders;
 
+import org.Cry_Legende.socle.FichierConfig;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;

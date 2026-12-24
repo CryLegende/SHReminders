@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHReminders;
 
+import org.Cry_Legende.socle.NomsJeu;
 import org.bukkit.Sound;
 import org.bukkit.configuration.ConfigurationSection;
 
